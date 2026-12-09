@@ -1,13 +1,5 @@
-// ============================================================
-// Авторизация — Supabase Auth + проверка Telegram ID
-// ============================================================
-
-// ⚠️ ВНИМАНИЕ: замените на реальные Telegram ID себя и мужа
-// Узнать ID можно у ботов: @userinfobot или @getmyid_bot
-const ALLOWED_TELEGRAM_IDS = [
-  '123456789',   // ваш Telegram ID (строка)
-  '987654321'    // Telegram ID мужа (строка)
-];
+// Доступные Telegram ID берутся из config.js
+const ALLOWED_TELEGRAM_IDS = VITE_ALLOWED_TELEGRAM_IDS;
 
 const form = document.getElementById('login-form');
 const input = document.getElementById('telegram-id');
