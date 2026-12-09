@@ -1,0 +1,22 @@
+{
+  "name": "Мышиный бюджет",
+  "short_name": "Мышиный бюджет",
+  "start_url": "./app.html",
+  "display": "standalone",
+  "background_color": "#FFF5F0",
+  "theme_color": "#CF2E0E",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
