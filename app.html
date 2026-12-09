@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="dsh-design" content="app">
+  <title>Бюджет · Мышиный бюджет</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <style>
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    main { flex: 1; overflow-y: auto; padding-bottom: var(--space-10); }
+    .user-chip { display:inline-flex; align-items:center; gap:var(--space-2); font-size:var(--text-xs); padding:var(--space-1) var(--space-3); background:var(--color-surface); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-full); color:var(--color-text-muted); }
+    .chart-wrap { background:var(--color-surface); border-radius:var(--radius-lg); padding:var(--space-4); border:var(--border-width) solid var(--color-line); margin-bottom:var(--space-4); }
+    .chart-wrap h3 { font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:var(--space-3); text-transform:uppercase; letter-spacing:0.05em; }
+    .donut { width:100%; max-width:200px; height:200px; position:relative; margin:0 auto var(--space-3); }
+    .donut svg { width:100%; height:100%; transform:rotate(-90deg); }
+    .donut-circle { fill:none; stroke-width:10; stroke-linecap:round; }
+    .donut-bg { stroke:var(--color-line); }
+    .donut-primary { stroke:var(--color-primary); stroke-dasharray:283; stroke-dashoffset:283; transition:stroke-dashoffset 0.5s ease; }
+    .donut-accent { stroke:var(--color-accent); stroke-dasharray:283; stroke-dashoffset:283; transition:stroke-dashoffset 0.5s ease; }
+    .donut-label { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+    .donut-total { font-size:20px; font-weight:700; color:var(--color-text); display:block; }
+    .donut-sub { font-size:12px; color:var(--color-text-muted); display:block; }
+    .legend { display:flex; justify-content:center; gap:var(--space-4); flex-wrap:wrap; }
+    .legend-item { display:flex; align-items:center; gap:var(--space-2); font-size:var(--text-sm); }
+    .legend-dot { width:10px; height:10px; border-radius:50%; }
+    .actions-row { display:flex; gap:var(--space-3); margin-bottom:var(--space-4); }
+    .action-btn { flex:1; display:flex; flex-direction:column; align-items:center; gap:var(--space-2); padding:var(--space-4) var(--space-2); background:var(--color-surface); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-lg); cursor:pointer; text-decoration:none; color:var(--color-text); transition:background 0.15s ease, border-color 0.15s ease; min-height:110px; }
+    .action-btn:hover { background:var(--color-surface-hover); border-color:var(--color-primary); }
+    .action-btn svg { width:28px; height:28px; }
+    .action-btn.income svg { color:var(--color-success); }
+    .action-btn.expense svg { color:var(--color-danger); }
+    .action-btn .label { font-size:var(--text-sm); font-weight:500; }
+    .action-btn .sub { font-size:var(--text-xs); color:var(--color-text-muted); }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--color-surface); border-top:var(--border-width) solid var(--color-line); display:flex; justify-content:space-around; padding:var(--space-2) 0; z-index:50; }
+    .nav-item { display:flex; flex-direction:column; align-items:center; gap:var(--space-1); color:var(--color-text-muted); text-decoration:none; font-size:10px; padding:var(--space-1); min-width:60px; }
+    .nav-item.active { color:var(--color-primary); }
+    .nav-item svg { width:22px; height:22px; }
+    .modal { position:fixed; inset:0; background:rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; z-index:100; opacity:0; pointer-events:none; transition:opacity 0.2s ease; }
+    .modal.open { opacity:1; pointer-events:auto; }
+    .modal-content { background:var(--color-surface); border-radius:var(--radius-lg); width:90%; max-width:400px; padding:var(--space-5); transform:translateY(20px); transition:transform 0.2s ease; }
+    .modal.open .modal-content { transform:translateY(0); }
+    .modal-close { display:flex; justify-content:flex-end; margin-bottom:var(--space-3); }
+    .close-btn { background:none; border:none; font-size:24px; color:var(--color-text-muted); cursor:pointer; line-height:1; }
+    .type-toggle { display:flex; background:var(--color-surface-hover); border-radius:var(--radius-md); padding:var(--space-1); margin-bottom:var(--space-4); gap:var(--space-1); }
+    .type-btn { flex:1; padding:var(--space-2) var(--space-3); border:none; border-radius:var(--radius-sm); background:transparent; color:var(--color-text-muted); font-weight:500; cursor:pointer; font-size:var(--text-sm); }
+    .type-btn.active { background:var(--color-surface); color:var(--color-primary); box-shadow:var(--shadow-sm); }
+    .form-row { margin-bottom:var(--space-4); }
+    .form-row label { display:block; font-size:var(--text-sm); font-weight:500; color:var(--color-text); margin-bottom:var(--space-1); }
+    .form-row input, .form-row select, .form-row textarea { width:100%; padding:var(--space-3) var(--space-4); font-size:var(--text-base); font-family:inherit; border:var(--border-width) solid var(--color-line); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text); }
+    .form-row input:focus, .form-row select:focus, .form-row textarea:focus { outline:none; border-color:var(--color-primary); }
+    .form-row textarea { min-height:80px; resize:vertical; }
+    .category-grid { display:grid; grid-template-columns: repeat(4, 1fr); gap:var(--space-2); margin-bottom:var(--space-4); }
+    .category-btn { padding:var(--space-3) var(--space-2); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text); font-size:var(--text-sm); cursor:pointer; text-align:center; }
+    .category-btn.active { border-color:var(--color-primary); color:var(--color-primary); background:var(--color-success-bg); }
+    .category-btn.expense.active { background:var(--color-danger-bg); color:var(--color-danger); }
+    .submit-row { display:flex; gap:var(--space-3); margin-top:var(--space-4); }
+    .toast { position:fixed; bottom:var(--space-8); left:50%; transform:translateX(-50%); background:var(--color-text); color:#fff; padding:var(--space-3) var(--space-5); border-radius:var(--radius-full); font-size:var(--text-sm); opacity:0; pointer-events:none; transition:opacity 0.3s ease; z-index:200; white-space:nowrap; }
+    .toast.show { opacity:1; }
+    .filter-bar { display:flex; gap:var(--space-2); margin-bottom:var(--space-3); overflow-x:auto; padding-bottom:var(--space-2); }
+    .filter-chip { padding:var(--space-2) var(--space-3); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-full); background:var(--color-surface); font-size:var(--text-sm); color:var(--color-text-muted); cursor:pointer; white-space:nowrap; }
+    .filter-chip.active { background:var(--color-primary); color:#fff; border-color:var(--color-primary); }
+    .date-header { font-size:var(--text-sm); font-weight:600; color:var(--color-text-muted); padding:0 var(--space-4); margin:var(--space-4) 0 var(--space-2); border-bottom:var(--border-width) solid var(--color-line); display:flex; justify-content:space-between; align-items:center; }
+    .date-summary { font-size:var(--text-xs); color:var(--color-text-muted); }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <div class="flex justify-between items-center">
+      <div class="user-chip" id="user-chip">Пользователь</div>
+      <button class="btn btn-ghost btn-sm" id="logout-btn">Выйти</button>
+    </div>
+  </header>
+
+  <main>
+    <div style="padding:0 var(--space-4) var(--space-4);">
+      <h1 class="page-title">Мышиный бюджет</h1>
+      <p class="page-subtitle mb-4">Доходы и расходы для двоих</p>
+
+      <!-- Баланс -->
+      <div class="balance-card mb-4">
+        <div class="balance-label">Общий баланс семьи</div>
+        <div class="balance-value" id="balance-total">0 ₽</div>
+        <div class="balance-row">
+          <div class="balance-item">
+            <div class="label">Доходы за месяц</div>
+            <div class="value" id="balance-income" style="color:var(--color-success);">0 ₽</div>
+          </div>
+          <div class="balance-item">
+            <div class="label">Расходы за месяц</div>
+            <div class="value" id="balance-expense" style="color:var(--color-danger);">0 ₽</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- График доходы/расходы -->
+      <div class="chart-wrap mb-4">
+        <h3>Соотношение доходов и расходов</h3>
+        <div class="donut">
+          <svg viewBox="0 0 100 100">
+            <circle class="donut-circle donut-bg" cx="50" cy="50" r="45"></circle>
+            <circle id="donut-income" class="donut-circle donut-primary" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
+            <circle id="donut-expense" class="donut-circle donut-accent" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
+          </svg>
+          <div class="donut-label">
+            <span class="donut-total" id="donut-total">0 ₽</span>
+            <span class="donut-sub" id="donut-sub">баланс</span>
+          </div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--color-success);"></div>Доходы</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--color-danger);"></div>Расходы</div>
+        </div>
+      </div>
+
+      <!-- Быстрые действия -->
+      <div class="actions-row mb-4">
+        <a href="#" class="action-btn income" id="quick-income">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="2" x2="12" y2="22"></line><path d="M5 12H19"></path></svg>
+          <div class="label">Доход</div>
+          <div class="sub">Прибавить деньги</div>
+        </a>
+        <a href="#" class="action-btn expense" id="quick-expense">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="2" x2="12" y2="22"></line><path d="M19 12H5"></path></svg>
+          <div class="label">Расход</div>
+          <div class="sub">Списать деньги</div>
+        </a>
+      </div>
+
+      <!-- История -->
+      <div class="section-title flex justify-between items-center">
+        <span>История операций</span>
+        <div class="filter-bar" id="filter-bar"></div>
+      </div>
+      <ul class="transaction-list" id="transaction-list">
+        <!-- заполняется JS -->
+      </ul>
+      <div id="empty-state" class="empty-state hidden">
+        <p>Операций пока нет</p>
+        <p style="font-size:var(--text-sm);">Добавьте первую операцию — нажмите «Доход» или «Расход».</p>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="#" class="nav-item active" aria-label="Главная">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="12" x2="21" y2="12"></line></svg>
+      <span>Главная</span>
+    </a>
+    <a href="#" class="nav-item" id="nav-history" aria-label="История">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><line x1="2" y1="17" x2="22" y2="17"></line><polyline points="22 17 22 13 2 13 2 17"></polyline></svg>
+      <span>История</span>
+    </a>
+  </nav>
+
+  <!-- Модальное окно добавления операции -->
+  <div class="modal" id="add-modal">
+    <div class="modal-content">
+      <div class="modal-close">
+        <button class="close-btn" id="modal-close">×</button>
+      </div>
+      <h2 style="font-size:var(--text-lg); font-weight:600; margin-bottom:var(--space-4);" id="modal-title">Новая операция</h2>
+
+      <div class="type-toggle">
+        <button type="button" class="type-btn active" id="type-income">Доход</button>
+        <button type="button" class="type-btn" id="type-expense">Расход</button>
+      </div>
+
+      <form id="add-form">
+        <div class="form-row">
+          <label>Сумма</label>
+          <input type="number" id="amount" step="0.01" min="0" placeholder="0.00" required autocomplete="off">
+        </div>
+
+        <div class="form-row">
+          <label>Категория</label>
+          <select id="category">
+            <option value="Продукты">Продукты</option>
+            <option value="Транспорт">Транспорт</option>
+            <option value="Развлечения">Развлечения</option>
+            <option value="Здоровье">Здоровье</option>
+            <option value="Коммунальные">Коммунальные</option>
+            <option value="Одежда">Одежда</option>
+            <option value="Зарплата">Зарплата</option>
+            <option value="Фриланс">Фриланс</option>
+            <option value="Подарки">Подарки</option>
+            <option value="Прочее">Прочее</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label>Описание</label>
+          <input type="text" id="description" placeholder="Например: Покупка в супермаркете">
+        </div>
+
+        <div class="submit-row">
+          <button type="button" class="btn btn-outline btn-full" id="modal-cancel">Отмена</button>
+          <button type="submit" class="btn btn-primary btn-full" id="modal-save">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
