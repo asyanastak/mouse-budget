@@ -62,8 +62,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script>
-    // Инициализация Supabase
-    const supabase = window.supabase.createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY);
+    // Инициализация Supabase (используем имя sb, чтобы не конфликтовать с глобальным supabase от CDN)
+    const sb = window.supabase.createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY);
 
     const ALLOWED_TELEGRAM_IDS = VITE_ALLOWED_TELEGRAM_IDS;
 
@@ -114,10 +114,6 @@
       }
     }
 
-    // Проверяем, передан ли Telegram ID из URL параметра (если приложение открыто через Telegram WebApp)
-    // Для Mini App мы просто показываем форму, пользователь должен ввести ID вручную или мы берем из localStorage
-    const savedUserId = localStorage.getItem('budget_user_id');
-
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       denied.classList.add('hidden');
@@ -130,9 +126,9 @@
       try {
         let result;
         if (isLoginMode) {
-          result = await supabase.auth.signInWithPassword({ email, password });
+          result = await sb.auth.signInWithPassword({ email, password });
         } else {
-          result = await supabase.auth.signUp({ email, password });
+          result = await sb.auth.signUp({ email, password });
         }
 
         const { data, error } = result;
@@ -142,7 +138,7 @@
         if (!user) throw new Error('Пользователь не найден');
 
         // Проверяем профиль в таблице profiles
-        const { data: profile, error: profileError } = await supabase
+        const { data: profile, error: profileError } = await sb
           .from('profiles')
           .select('*')
           .eq('id', user.id)
