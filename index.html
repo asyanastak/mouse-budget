@@ -20,7 +20,7 @@
 <body>
   <div class="login-card">
     <div class="brand">💰 Мышиный бюджет</div>
-    <div class="brand-sub">Учёт доходов и расходов для двоих</div>
+    <div class="brand-sub">Общий бюджет для двоих</div>
 
     <div id="access-denied" class="access-denied hidden">
       Доступ закрыт. Ваш Telegram ID не в списке допущенных.
@@ -41,17 +41,15 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script>
-    const sb = window.supabase.createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY);
     const ALLOWED_IDS = VITE_ALLOWED_TELEGRAM_IDS;
 
     const form = document.getElementById('login-form');
     const input = document.getElementById('telegram-id');
     const denied = document.getElementById('access-denied');
 
-    form.addEventListener('submit', async (e) => {
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
       denied.classList.add('hidden');
 
@@ -68,23 +66,9 @@
         return;
       }
 
-      // Ищем профиль по telegram_id
-      const { data: profile, error } = await sb
-        .from('profiles')
-        .select('id, name')
-        .eq('telegram_id', raw)
-        .single();
-
-      if (error || !profile) {
-        denied.textContent = 'Профиль не найден. Обратитесь к администратору.';
-        denied.classList.remove('hidden');
-        return;
-      }
-
       localStorage.setItem('budget_user_id', raw);
       localStorage.setItem('budget_auth', 'true');
-      localStorage.setItem('budget_user_name', profile.name);
-      localStorage.setItem('budget_profile_uuid', profile.id);
+      localStorage.setItem('budget_user_name', 'Пользователь');
       location.href = 'app.html';
     });
   </script>
