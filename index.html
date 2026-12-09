@@ -15,12 +15,6 @@
     .hint { margin-top: var(--space-5); font-size: var(--text-xs); color: var(--color-text-muted); line-height: 1.5; }
     .access-denied { margin-top: var(--space-4); padding: var(--space-4); background: var(--color-danger-bg); color: var(--color-danger); border-radius: var(--radius-md); font-size: var(--text-sm); }
     .access-denied.hidden { display: none; }
-    .auth-form { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); }
-    .auth-tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); justify-content: center; }
-    .auth-tab { flex:1; padding: var(--space-2); border: var(--border-width) solid var(--color-line); background: var(--color-surface); color: var(--color-text); cursor:pointer; font-size: var(--text-sm); border-radius: var(--radius-md); }
-    .auth-tab.active { background: var(--color-primary); color: var(--color-primary-text); }
-    .switch-text { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
-    .switch-text a { color: var(--color-link); text-decoration: none; cursor:pointer; }
   </style>
 </head>
 <body>
@@ -29,144 +23,69 @@
     <div class="brand-sub">Учёт доходов и расходов для двоих</div>
 
     <div id="access-denied" class="access-denied hidden">
-      Доступ закрыт. Этот Telegram ID не в списке допущенных пользователей мышиного бюджета.
+      Доступ закрыт. Ваш Telegram ID не в списке допущенных.
     </div>
 
-    <div class="auth-tabs">
-      <div class="auth-tab active" id="tab-login">Войти</div>
-      <div class="auth-tab" id="tab-register">Регистрация</div>
-    </div>
-
-    <form id="auth-form" class="auth-form">
-      <div class="form-group">
-        <label style="display:block; font-size:var(--text-sm); color:var(--color-text); margin-bottom:var(--space-1);">Email</label>
-        <input type="email" id="auth-email" required placeholder="ваш@email.ru" style="width:100%; padding:var(--space-3) var(--space-4); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text); font-family:inherit;">
-      </div>
-      <div class="form-group">
-        <label style="display:block; font-size:var(--text-sm); color:var(--color-text); margin-bottom:var(--space-1);">Пароль</label>
-        <input type="password" id="auth-password" required placeholder="••••••••" style="width:100%; padding:var(--space-3) var(--space-4); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text); font-family:inherit;">
-      </div>
-      <button type="submit" id="auth-submit" class="btn btn-primary btn-full">Войти</button>
+    <form id="login-form" class="add-form">
+      <h2 class="section-title" style="text-align:center; margin-bottom:var(--space-4);">Войти в приложение</h2>
+      <p style="font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:var(--space-4);">
+        Введите ваш Telegram ID (только цифры).
+      </p>
+      <input type="text" id="telegram-id" class="input" placeholder="Ваш Telegram ID" maxlength="20" autocomplete="off">
+      <button type="submit" class="btn btn-primary btn-full">Открыть бюджет</button>
     </form>
-
-    <div class="switch-text" id="switch-text">
-      Нет аккаунта? <a href="#" id="link-register">Зарегистрироваться</a>
-    </div>
 
     <div class="hint">
       Как узнать свой Telegram ID:<br>
-      Напишите боту <code>@userinfobot</code> или <code>@getmyid_bot</code> — он пришлёт ваш числовой ID.
+      Напишите боту <code>@userinfobot</code> или <code>@getmyid_bot</code>.
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script>
-    // Инициализация Supabase (используем имя sb, чтобы не конфликтовать с глобальным supabase от CDN)
     const sb = window.supabase.createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY);
+    const ALLOWED_IDS = VITE_ALLOWED_TELEGRAM_IDS;
 
-    const ALLOWED_TELEGRAM_IDS = VITE_ALLOWED_TELEGRAM_IDS;
-
-    const form = document.getElementById('auth-form');
-    const emailInput = document.getElementById('auth-email');
-    const passwordInput = document.getElementById('auth-password');
-    const submitBtn = document.getElementById('auth-submit');
+    const form = document.getElementById('login-form');
+    const input = document.getElementById('telegram-id');
     const denied = document.getElementById('access-denied');
-    const tabLogin = document.getElementById('tab-login');
-    const tabRegister = document.getElementById('tab-register');
-    const linkRegister = document.getElementById('link-register');
-    const switchText = document.getElementById('switch-text');
-
-    let isLoginMode = true;
-
-    tabLogin.addEventListener('click', () => {
-      isLoginMode = true;
-      tabLogin.classList.add('active');
-      tabRegister.classList.remove('active');
-      submitBtn.textContent = 'Войти';
-      switchText.innerHTML = 'Нет аккаунта? <a href="#" id="link-register">Зарегистрироваться</a>';
-      document.getElementById('link-register').addEventListener('click', (e) => { e.preventDefault(); toggleMode(); });
-    });
-
-    tabRegister.addEventListener('click', () => {
-      isLoginMode = false;
-      tabRegister.classList.add('active');
-      tabLogin.classList.remove('active');
-      submitBtn.textContent = 'Зарегистрироваться';
-      switchText.innerHTML = 'Есть аккаунт? <a href="#" id="link-login">Войти</a>';
-      document.getElementById('link-login').addEventListener('click', (e) => { e.preventDefault(); toggleMode(); });
-    });
-
-    function toggleMode() {
-      isLoginMode = !isLoginMode;
-      if (isLoginMode) {
-        tabLogin.classList.add('active');
-        tabRegister.classList.remove('active');
-        submitBtn.textContent = 'Войти';
-        switchText.innerHTML = 'Нет аккаунта? <a href="#" id="link-register">Зарегистрироваться</a>';
-        document.getElementById('link-register').addEventListener('click', (e) => { e.preventDefault(); toggleMode(); });
-      } else {
-        tabRegister.classList.add('active');
-        tabLogin.classList.remove('active');
-        submitBtn.textContent = 'Зарегистрироваться';
-        switchText.innerHTML = 'Есть аккаунт? <a href="#" id="link-login">Войти</a>';
-        document.getElementById('link-login').addEventListener('click', (e) => { e.preventDefault(); toggleMode(); });
-      }
-    }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       denied.classList.add('hidden');
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Загрузка...';
 
-      const email = emailInput.value.trim();
-      const password = passwordInput.value.trim();
-
-      try {
-        let result;
-        if (isLoginMode) {
-          result = await sb.auth.signInWithPassword({ email, password });
-        } else {
-          result = await sb.auth.signUp({ email, password });
-        }
-
-        const { data, error } = result;
-        if (error) throw error;
-
-        const user = data.user;
-        if (!user) throw new Error('Пользователь не найден');
-
-        // Проверяем профиль в таблице profiles
-        const { data: profile, error: profileError } = await sb
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .single();
-
-        if (profileError || !profile) {
-          denied.textContent = 'Профиль не найден. Обратитесь к администратору.';
-          denied.classList.remove('hidden');
-          return;
-        }
-
-        if (!ALLOWED_TELEGRAM_IDS.includes(profile.telegram_id)) {
-          denied.textContent = 'Доступ закрыт. Этот аккаунт не привязан к допущенному Telegram ID.';
-          denied.classList.remove('hidden');
-          return;
-        }
-
-        localStorage.setItem('budget_user_id', profile.telegram_id);
-        localStorage.setItem('budget_auth', 'true');
-        localStorage.setItem('budget_user_name', profile.name);
-        location.href = 'app.html';
-      } catch (err) {
-        denied.textContent = err.message || 'Ошибка входа';
+      const raw = input.value.trim();
+      if (!raw || !/^\d+$/.test(raw)) {
+        denied.textContent = 'Введите только цифры.';
         denied.classList.remove('hidden');
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = isLoginMode ? 'Войти' : 'Зарегистрироваться';
+        return;
       }
+
+      if (!ALLOWED_IDS.includes(raw)) {
+        denied.textContent = 'Доступ закрыт. Этот ID не разрешён.';
+        denied.classList.remove('hidden');
+        return;
+      }
+
+      // Ищем профиль по telegram_id
+      const { data: profile, error } = await sb
+        .from('profiles')
+        .select('id, name')
+        .eq('telegram_id', raw)
+        .single();
+
+      if (error || !profile) {
+        denied.textContent = 'Профиль не найден. Обратитесь к администратору.';
+        denied.classList.remove('hidden');
+        return;
+      }
+
+      localStorage.setItem('budget_user_id', raw);
+      localStorage.setItem('budget_auth', 'true');
+      localStorage.setItem('budget_user_name', profile.name);
+      localStorage.setItem('budget_profile_uuid', profile.id);
+      location.href = 'app.html';
     });
   </script>
 </body>
