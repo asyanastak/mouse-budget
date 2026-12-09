@@ -1,9 +1,9 @@
+// ============================================================
+// Авторизация и инициализация Supabase
+// ============================================================
+
 // Доступные Telegram ID берутся из config.js
 const ALLOWED_TELEGRAM_IDS = VITE_ALLOWED_TELEGRAM_IDS;
-
-const form = document.getElementById('login-form');
-const input = document.getElementById('telegram-id');
-const denied = document.getElementById('access-denied');
 
 // Инициализация Supabase (общий клиент для всего приложения)
 function initSupabaseClient() {
@@ -18,66 +18,42 @@ function initSupabaseClient() {
   return window.supabase.createClient(url, anonKey);
 }
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  denied.classList.add('hidden');
+// Инициализируем клиент при загрузке страницы (нужен на обеих страницах)
+window.supabaseClient = initSupabaseClient();
 
-  const raw = input.value.trim();
+// Если мы на странице входа (index.html) — настраиваем форму
+const form = document.getElementById('login-form');
+if (form) {
+  const input = document.getElementById('telegram-id');
+  const denied = document.getElementById('access-denied');
 
-  if (!raw || !/^\d+$/.test(raw)) {
-    denied.textContent = 'Введите корректный numeric Telegram ID (только цифры).';
-    denied.classList.remove('hidden');
-    return;
-  }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    denied.classList.add('hidden');
 
-  if (!ALLOWED_TELEGRAM_IDS.includes(raw)) {
-    denied.textContent = 'Доступ закрыт. Этот Telegram ID не в списке допущенных пользователей мышиного бюджета.';
-    denied.classList.remove('hidden');
-    return;
-  }
+    const raw = input.value.trim();
 
-  // Если Supabase настроен — проверяем сессию
-  const supabase = window.supabaseClient || initSupabaseClient();
-  if (supabase) {
-    window.supabaseClient = supabase;
-
-    const { data: { session }, error } = await supabase.auth.getSession();
-
-    if (!session) {
-      denied.textContent = 'Сначала войдите в аккаунт Supabase (регистрация/вход по email).';
+    if (!raw || !/^\d+$/.test(raw)) {
+      denied.textContent = 'Введите корректный numeric Telegram ID (только цифры).';
       denied.classList.remove('hidden');
       return;
     }
 
-    // Проверяем, что профиль пользователя связан с этим Telegram ID
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', session.user.id)
-      .single();
-
-    if (profileError || !profile || profile.telegram_id !== raw) {
-      denied.textContent = 'Этот аккаунт не привязан к указанному Telegram ID.';
+    if (!ALLOWED_TELEGRAM_IDS.includes(raw)) {
+      denied.textContent = 'Доступ закрыт. Этот Telegram ID не в списке допущенных пользователей мышиного бюджета.';
       denied.classList.remove('hidden');
       return;
     }
 
-    localStorage.setItem('budget_user_id', profile.telegram_id);
-    localStorage.setItem('budget_auth', 'true');
-    localStorage.setItem('budget_user_name', profile.name);
-    location.href = 'app.html';
-  } else {
-    // Режим без Supabase (только для проверки интерфейса)
+    // Режим без Supabase Auth — просто проверяем ID и переходим
     localStorage.setItem('budget_user_id', raw);
     localStorage.setItem('budget_auth', 'true');
+    localStorage.setItem('budget_user_name', 'Пользователь');
     location.href = 'app.html';
-  }
-});
-
-// Если уже авторизован — сразу перейти в приложение
-if (localStorage.getItem('budget_auth') === 'true') {
-  location.href = 'app.html';
+  });
 }
 
-// Инициализируем клиент при загрузке страницы
-window.supabaseClient = initSupabaseClient();
+// Если уже авторизован — сразу перейти в приложение
+if (localStorage.getItem('budget_auth') === 'true' && window.location.pathname.includes('index.html')) {
+  location.href = 'app.html';
+}
