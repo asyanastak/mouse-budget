@@ -7,30 +7,42 @@
   <title>Бюджет · Мышиный бюджет</title>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/components.css">
-    <link rel="manifest" href="manifest.json">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Мышиный бюджет">
-  <meta name="theme-color" content="#CF2E0E">
-  <link rel="apple-touch-icon" href="icon-192.png">
   <style>
     body { min-height: 100vh; display: flex; flex-direction: column; }
-    main { flex: 1; overflow-y: auto; padding-bottom: var(--space-10); }
+    main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 var(--space-4) var(--space-10); }
+
+    .page-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+
     .user-chip { display:inline-flex; align-items:center; gap:var(--space-2); font-size:var(--text-xs); padding:var(--space-1) var(--space-3); background:var(--color-surface); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-full); color:var(--color-text-muted); }
+
     .chart-wrap { background:var(--color-surface); border-radius:var(--radius-lg); padding:var(--space-4); border:var(--border-width) solid var(--color-line); margin-bottom:var(--space-4); }
-    .chart-wrap h3 { font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:var(--space-3); text-transform:uppercase; letter-spacing:0.05em; }
-    .donut { width:100%; max-width:200px; height:200px; position:relative; margin:0 auto var(--space-3); }
+
+    .chart-wrap h3 { font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:var(--space-3); text-transform:uppercase; letter-spacing:0.05em; font-weight:var(--font-weight-medium); }
+
+    .donut-wrap { display:flex; flex-direction:column; align-items:center; gap:var(--space-3); }
+    .donut { width:200px; height:200px; position:relative; }
     .donut svg { width:100%; height:100%; transform:rotate(-90deg); }
     .donut-circle { fill:none; stroke-width:10; stroke-linecap:round; }
     .donut-bg { stroke:var(--color-line); }
-    .donut-primary { stroke:var(--color-primary); stroke-dasharray:283; stroke-dashoffset:283; transition:stroke-dashoffset 0.5s ease; }
-    .donut-accent { stroke:var(--color-accent); stroke-dasharray:283; stroke-dashoffset:283; transition:stroke-dashoffset 0.5s ease; }
+    .donut-income-ring { stroke:var(--color-success); stroke-dasharray:283; stroke-dashoffset:283; transition:stroke-dashoffset 0.5s ease; }
+    .donut-expense-ring { stroke:var(--color-danger); stroke-dasharray:283; stroke-dashoffset:283; transition:stroke-dashoffset 0.5s ease; }
     .donut-label { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
     .donut-total { font-size:20px; font-weight:700; color:var(--color-text); display:block; }
     .donut-sub { font-size:12px; color:var(--color-text-muted); display:block; }
     .legend { display:flex; justify-content:center; gap:var(--space-4); flex-wrap:wrap; }
     .legend-item { display:flex; align-items:center; gap:var(--space-2); font-size:var(--text-sm); }
     .legend-dot { width:10px; height:10px; border-radius:50%; }
+
+    /* Pie chart */
+    .pie-wrap { background:var(--color-surface); border-radius:var(--radius-lg); padding:var(--space-4); border:var(--border-width) solid var(--color-line); margin-bottom:var(--space-4); }
+    .pie-wrap h3 { font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:var(--space-3); text-transform:uppercase; letter-spacing:0.05em; font-weight:var(--font-weight-medium); }
+    .pie-canvas-wrap { display:flex; justify-content:center; margin-bottom:var(--space-3); }
+    #pie-chart { max-width:200px; }
+
     .actions-row { display:flex; gap:var(--space-3); margin-bottom:var(--space-4); }
     .action-btn { flex:1; display:flex; flex-direction:column; align-items:center; gap:var(--space-2); padding:var(--space-4) var(--space-2); background:var(--color-surface); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-lg); cursor:pointer; text-decoration:none; color:var(--color-text); transition:background 0.15s ease, border-color 0.15s ease; min-height:110px; }
     .action-btn:hover { background:var(--color-surface-hover); border-color:var(--color-primary); }
@@ -39,10 +51,12 @@
     .action-btn.expense svg { color:var(--color-danger); }
     .action-btn .label { font-size:var(--text-sm); font-weight:500; }
     .action-btn .sub { font-size:var(--text-xs); color:var(--color-text-muted); }
+
     .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--color-surface); border-top:var(--border-width) solid var(--color-line); display:flex; justify-content:space-around; padding:var(--space-2) 0; z-index:50; }
     .nav-item { display:flex; flex-direction:column; align-items:center; gap:var(--space-1); color:var(--color-text-muted); text-decoration:none; font-size:10px; padding:var(--space-1); min-width:60px; }
     .nav-item.active { color:var(--color-primary); }
     .nav-item svg { width:22px; height:22px; }
+
     .modal { position:fixed; inset:0; background:rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; z-index:100; opacity:0; pointer-events:none; transition:opacity 0.2s ease; }
     .modal.open { opacity:1; pointer-events:auto; }
     .modal-content { background:var(--color-surface); border-radius:var(--radius-lg); width:90%; max-width:400px; padding:var(--space-5); transform:translateY(20px); transition:transform 0.2s ease; }
@@ -69,6 +83,32 @@
     .filter-chip.active { background:var(--color-primary); color:#fff; border-color:var(--color-primary); }
     .date-header { font-size:var(--text-sm); font-weight:600; color:var(--color-text-muted); padding:0 var(--space-4); margin:var(--space-4) 0 var(--space-2); border-bottom:var(--border-width) solid var(--color-line); display:flex; justify-content:space-between; align-items:center; }
     .date-summary { font-size:var(--text-xs); color:var(--color-text-muted); }
+
+    .stats-grid { display:grid; grid-template-columns: 1fr 1fr; gap:var(--space-3); margin-bottom:var(--space-4); }
+    .stat-card { background:var(--color-surface); border-radius:var(--radius-md); padding:var(--space-4); border:var(--border-width) solid var(--color-line); }
+    .stat-card .label { font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:var(--space-1); }
+    .stat-card .value { font-size:var(--text-lg); font-weight:var(--font-weight-bold); color:var(--color-text); }
+    .stat-card.income .value { color:var(--color-success); }
+    .stat-card.expense .value { color:var(--color-danger); }
+
+    /* Limits */
+    .limit-item { background:var(--color-surface); border-radius:var(--radius-md); padding:var(--space-4); border:var(--border-width) solid var(--color-line); margin-bottom:var(--space-3); }
+    .limit-bar { height:8px; background:#F5DDD2; border-radius:var(--radius-full); overflow:hidden; }
+    .limit-bar-fill { height:100%; border-radius:var(--radius-full); transition:width 0.3s ease; }
+
+    /* Goals */
+    .goal-item { background:var(--color-surface); border-radius:var(--radius-md); padding:var(--space-4); border:var(--border-width) solid var(--color-line); margin-bottom:var(--space-3); }
+    .goal-bar { height:8px; background:#F5DDD2; border-radius:var(--radius-full); overflow:hidden; }
+    .goal-bar-fill { height:100%; border-radius:var(--radius-full); transition:width 0.3s ease; }
+
+    /* Recurring */
+    .recurring-item { background:var(--color-surface); border-radius:var(--radius-md); padding:var(--space-4); border:var(--border-width) solid var(--color-line); margin-bottom:var(--space-3); }
+
+    .page-content-bottom { padding-bottom: var(--space-10); }
+
+    @media (max-width: 480px) {
+      .category-grid { grid-template-columns: repeat(4, 1fr); }
+    }
   </style>
 </head>
 <body>
@@ -79,8 +119,8 @@
     </div>
   </header>
 
-  <main>
-    <div style="padding:0 var(--space-4) var(--space-4);">
+  <main class="page-content-bottom">
+    <div>
       <h1 class="page-title">Мышиный бюджет</h1>
       <p class="page-subtitle mb-4">Доходы и расходы для двоих</p>
 
@@ -91,33 +131,56 @@
         <div class="balance-row">
           <div class="balance-item">
             <div class="label">Доходы за месяц</div>
-            <div class="value" id="balance-income" style="color:var(--color-success);">0 ₽</div>
+            <div class="value income" id="balance-income">0 ₽</div>
           </div>
           <div class="balance-item">
             <div class="label">Расходы за месяц</div>
-            <div class="value" id="balance-expense" style="color:var(--color-danger);">0 ₽</div>
+            <div class="value expense" id="balance-expense">0 ₽</div>
           </div>
         </div>
       </div>
 
-      <!-- График доходы/расходы -->
+      <!-- Статистика общая -->
+      <div class="stats-grid mb-4">
+        <div class="stat-card income">
+          <div class="label">Общий доход</div>
+          <div class="value" id="stat-total-income">0 ₽</div>
+        </div>
+        <div class="stat-card expense">
+          <div class="label">Общий расход</div>
+          <div class="value" id="stat-total-expense">0 ₽</div>
+        </div>
+      </div>
+
+      <!-- Диаграмма доходы/расходы -->
       <div class="chart-wrap mb-4">
         <h3>Соотношение доходов и расходов</h3>
-        <div class="donut">
-          <svg viewBox="0 0 100 100">
-            <circle class="donut-circle donut-bg" cx="50" cy="50" r="45"></circle>
-            <circle id="donut-income" class="donut-circle donut-primary" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
-            <circle id="donut-expense" class="donut-circle donut-accent" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
-          </svg>
-          <div class="donut-label">
-            <span class="donut-total" id="donut-total">0 ₽</span>
-            <span class="donut-sub" id="donut-sub">баланс</span>
+        <div class="donut-wrap">
+          <div class="donut">
+            <svg viewBox="0 0 100 100">
+              <circle class="donut-circle donut-bg" cx="50" cy="50" r="45"></circle>
+              <circle id="donut-income" class="donut-circle donut-income-ring" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
+              <circle id="donut-expense" class="donut-circle donut-expense-ring" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
+            </svg>
+            <div class="donut-label">
+              <span class="donut-total" id="donut-total">0 ₽</span>
+              <span class="donut-sub" id="donut-sub">баланс</span>
+            </div>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--color-success);"></div>Доходы</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--color-danger);"></div>Расходы</div>
           </div>
         </div>
-        <div class="legend">
-          <div class="legend-item"><div class="legend-dot" style="background:var(--color-success);"></div>Доходы</div>
-          <div class="legend-item"><div class="legend-dot" style="background:var(--color-danger);"></div>Расходы</div>
+      </div>
+
+      <!-- Круговая диаграмма по категориям -->
+      <div class="pie-wrap mb-4">
+        <h3>Расходы по категориям</h3>
+        <div class="pie-canvas-wrap">
+          <canvas id="pie-chart"></canvas>
         </div>
+        <div id="pie-legend"></div>
       </div>
 
       <!-- Быстрые действия -->
@@ -139,13 +202,29 @@
         <span>История операций</span>
         <div class="filter-bar" id="filter-bar"></div>
       </div>
-      <ul class="transaction-list" id="transaction-list">
-        <!-- заполняется JS -->
-      </ul>
+      <ul class="transaction-list" id="transaction-list"></ul>
       <div id="empty-state" class="empty-state hidden">
         <p>Операций пока нет</p>
         <p style="font-size:var(--text-sm);">Добавьте первую операцию — нажмите «Доход» или «Расход».</p>
       </div>
+
+      <!-- Лимиты -->
+      <div class="section-title mb-4">
+        <span>Лимиты по категориям</span>
+      </div>
+      <div id="limits-list"></div>
+
+      <!-- Цели накоплений -->
+      <div class="section-title mb-4">
+        <span>Цели накоплений</span>
+      </div>
+      <div id="goals-list"></div>
+
+      <!-- Повторяющиеся транзакции -->
+      <div class="section-title mb-4">
+        <span>Повторяющиеся транзакции</span>
+      </div>
+      <div id="recurring-list"></div>
     </div>
   </main>
 
