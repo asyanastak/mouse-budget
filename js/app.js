@@ -44,8 +44,6 @@
   const balanceTotal = document.getElementById('balance-total');
   const balanceIncome = document.getElementById('balance-income');
   const balanceExpense = document.getElementById('balance-expense');
-  const statTotalIncome = document.getElementById('stat-total-income');
-  const statTotalExpense = document.getElementById('stat-total-expense');
 
   // Навигация вкладок
   const navHome = document.getElementById('nav-home');
@@ -53,14 +51,12 @@
   const tabHome = document.getElementById('tab-home');
   const tabHistory = document.getElementById('tab-history');
 
-  // Главная вкладка — элементы
+  // Главная — элементы
   const pieChartCanvas = document.getElementById('pie-chart');
   const pieLegend = document.getElementById('pie-legend');
   const limitsList = document.getElementById('limits-list');
   const goalsList = document.getElementById('goals-list');
   const recurringList = document.getElementById('recurring-list');
-  const transactionList = document.getElementById('transaction-list');
-  const emptyState = document.getElementById('empty-state');
   const filterBar = document.getElementById('filter-bar');
 
   // Кнопки добавления для секций
@@ -71,19 +67,22 @@
   // История вкладка
   const historyList = document.getElementById('history-list');
   const historyEmpty = document.getElementById('history-empty');
-  const historyFilterBar = document.getElementById('history-filter-bar');
   const histIncome = document.getElementById('hist-income');
   const histExpense = document.getElementById('hist-expense');
   const histBalance = document.getElementById('hist-balance');
 
-  // История — календарь
-  const histCalendarBtn = document.getElementById('hist-calendar-btn');
-  const dateRangeModal = document.getElementById('date-range-modal');
-  const drFrom = document.getElementById('dr-from');
-  const drTo = document.getElementById('dr-to');
-  const drApply = document.getElementById('dr-apply');
-  const drClear = document.getElementById('dr-clear');
-  const drClose = document.getElementById('date-range-close');
+  // История — фильтры (дропдауны)
+  const histFilterCat = document.getElementById('hist-filter-category');
+  const histCatLabel = document.getElementById('hist-cat-label');
+  const histCatMenu = histFilterCat?.querySelector('.filter-dropdown-menu');
+  const histFilterDate = document.getElementById('hist-filter-date');
+  const histDateLabel = document.getElementById('hist-date-label');
+  const histDateMenu = histFilterDate?.querySelector('.filter-dropdown-menu');
+  const histDatePresets = document.querySelectorAll('.hist-date-preset');
+  const histDrFrom = document.getElementById('hist-dr-from');
+  const histDrTo = document.getElementById('hist-dr-to');
+  const histDrClear = document.getElementById('hist-dr-clear');
+  const histDrApply = document.getElementById('hist-dr-apply');
 
   // Модалка добавления операции
   const modal = document.getElementById('add-modal');
@@ -157,54 +156,11 @@
     addGoalBtn?.addEventListener('click', addGoalPrompt);
     addRecurringBtn?.addEventListener('click', addRecurringPrompt);
 
-    // История: пресеты дат
-    document.querySelectorAll('.date-preset').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.date-preset').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        historyDateMode = btn.dataset.preset;
-        if (historyDateMode !== 'custom') {
-          historyCustomFrom = '';
-          historyCustomTo = '';
-          if (drFrom) drFrom.value = '';
-          if (drTo) drTo.value = '';
-        }
-        renderHistory();
-      });
-    });
+    // История: дропдаун категории
+    setupCategoryDropdown();
 
-    // История: календарь — открыть модалку
-    if (histCalendarBtn && dateRangeModal && drFrom && drTo) {
-      histCalendarBtn.addEventListener('click', () => {
-        drFrom.value = historyCustomFrom || '';
-        drTo.value = historyCustomTo || '';
-        dateRangeModal.classList.add('open');
-      });
-    }
-
-    // История: модалка календаря — закрыть
-    drClose?.addEventListener('click', () => dateRangeModal?.classList.remove('open'));
-    dateRangeModal?.addEventListener('click', (e) => {
-      if (e.target === dateRangeModal) dateRangeModal.classList.remove('open');
-    });
-
-    // История: модалка календаря — очистить
-    drClear?.addEventListener('click', () => {
-      if (drFrom) drFrom.value = '';
-      if (drTo) drTo.value = '';
-    });
-
-    // История: модалка календаря — применить
-    drApply?.addEventListener('click', () => {
-      historyCustomFrom = drFrom?.value || '';
-      historyCustomTo = drTo?.value || '';
-      if (historyCustomFrom || historyCustomTo) {
-        historyDateMode = 'custom';
-        document.querySelectorAll('.date-preset').forEach(b => b.classList.remove('active'));
-      }
-      dateRangeModal?.classList.remove('open');
-      renderHistory();
-    });
+    // История: дропдаун даты
+    setupDateDropdown();
 
     await load();
     render();
@@ -276,7 +232,7 @@
   }
 
   // ───────────────────────────────────────────────────────────
-  // Фильтры (чипы)
+  // Фильтры (чипы) на главной
   // ───────────────────────────────────────────────────────────
   function buildFilters() {
     const categoriesSet = [...new Set(transactions.map(t => t.category))].sort();
@@ -297,21 +253,129 @@
       });
     }
 
-    // Фильтр в истории
-    if (historyFilterBar) {
-      historyFilterBar.innerHTML = `
-        <div class="filter-chip ${currentHistoryFilter === 'all' ? 'active' : ''}" data-filter="all" role="tab" aria-selected="${currentHistoryFilter === 'all'}">Все</div>
-        ${categoriesSet.map(cat => `
-          <div class="filter-chip ${currentHistoryFilter === cat ? 'active' : ''}" data-filter="${cat}" role="tab" aria-selected="${currentHistoryFilter === cat}">${cat}</div>
-        `).join('')}
+    // Заполняем меню категории в истории
+    if (histCatMenu) {
+      const itemsHtml = categoriesSet.map(cat => `
+        <button type="button" class="filter-dropdown-item" data-cat="${cat}" role="option" aria-selected="false">
+          <span class="icon">${window.budgetStorage.CATEGORY_ICONS[cat] || '📦'}</span> ${cat}
+        </button>
+      `).join('');
+      histCatMenu.innerHTML = `
+        <button type="button" class="filter-dropdown-item active" data-cat="all" role="option" aria-selected="true">
+          <span class="icon">✦</span> Все категории
+        </button>
+        ${itemsHtml}
       `;
-      historyFilterBar.querySelectorAll('.filter-chip').forEach(chip => {
-        chip.addEventListener('click', () => {
-          currentHistoryFilter = chip.dataset.filter;
-          renderHistory();
-        });
+      // Перепривязываем клики
+      histCatMenu.querySelectorAll('.filter-dropdown-item').forEach(item => {
+        item.addEventListener('click', () => selectHistoryCategory(item.dataset.cat));
       });
     }
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // История: дропдаун категории
+  // ───────────────────────────────────────────────────────────
+  function setupCategoryDropdown() {
+    if (!histFilterCat || !histCatMenu) return;
+
+    const btn = histFilterCat.querySelector('.filter-dropdown-btn');
+    btn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeAllDropdowns();
+      histFilterCat.classList.toggle('open');
+      btn.setAttribute('aria-expanded', histFilterCat.classList.contains('open'));
+    });
+
+    // Клик вне — закрыть
+    document.addEventListener('click', (e) => {
+      if (!histFilterCat.contains(e.target)) histFilterCat.classList.remove('open');
+    });
+  }
+
+  function selectHistoryCategory(cat) {
+    currentHistoryFilter = cat;
+    // Обновляем активный вид
+    histCatMenu.querySelectorAll('.filter-dropdown-item').forEach(item => {
+      const isActive = item.dataset.cat === cat;
+      item.classList.toggle('active', isActive);
+      item.setAttribute('aria-selected', isActive);
+    });
+    // Обновляем лейбл
+    const selectedItem = histCatMenu.querySelector(`[data-cat="${cat}"]`);
+    histCatLabel.textContent = selectedItem ? selectedItem.textContent.trim() : 'Все категории';
+    // Закрываем
+    histFilterCat.classList.remove('open');
+    histFilterCat.querySelector('.filter-dropdown-btn').setAttribute('aria-expanded', 'false');
+    // Рендер
+    renderHistory();
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // История: дропдаун даты
+  // ───────────────────────────────────────────────────────────
+  function setupDateDropdown() {
+    if (!histFilterDate || !histDateMenu) return;
+
+    const btn = histFilterDate.querySelector('.filter-dropdown-btn');
+    btn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeAllDropdowns();
+      histFilterDate.classList.toggle('open');
+      btn.setAttribute('aria-expanded', histFilterDate.classList.contains('open'));
+      // Подставляем текущие значения
+      if (histDrFrom) histDrFrom.value = historyCustomFrom || '';
+      if (histDrTo) histDrTo.value = historyCustomTo || '';
+    });
+
+    // Пресеты дат
+    histDatePresets.forEach(presetBtn => {
+      presetBtn.addEventListener('click', () => {
+        histDatePresets.forEach(b => b.classList.remove('active'));
+        presetBtn.classList.add('active');
+        historyDateMode = presetBtn.dataset.preset;
+        if (historyDateMode !== 'custom') {
+          historyCustomFrom = '';
+          historyCustomTo = '';
+          if (histDrFrom) histDrFrom.value = '';
+          if (histDrTo) histDrTo.value = '';
+        }
+        histDateLabel.textContent = presetBtn.textContent;
+        renderHistory();
+      });
+    });
+
+    // Очистить
+    histDrClear?.addEventListener('click', () => {
+      if (histDrFrom) histDrFrom.value = '';
+      if (histDrTo) histDrTo.value = '';
+    });
+
+    // Применить
+    histDrApply?.addEventListener('click', () => {
+      historyCustomFrom = histDrFrom?.value || '';
+      historyCustomTo = histDrTo?.value || '';
+      if (historyCustomFrom || historyCustomTo) {
+        historyDateMode = 'custom';
+        histDatePresets.forEach(b => b.classList.remove('active'));
+        histDateLabel.textContent = 'Выбран период';
+      }
+      histFilterDate.classList.remove('open');
+      btn?.setAttribute('aria-expanded', 'false');
+      renderHistory();
+    });
+
+    // Клик вне — закрыть (но не внутри меню)
+    document.addEventListener('click', (e) => {
+      if (!histFilterDate.contains(e.target)) histFilterDate.classList.remove('open');
+    });
+  }
+
+  function closeAllDropdowns() {
+    histFilterCat?.classList.remove('open');
+    histFilterDate?.classList.remove('open');
+    histFilterCat?.querySelector('.filter-dropdown-btn')?.setAttribute('aria-expanded', 'false');
+    histFilterDate?.querySelector('.filter-dropdown-btn')?.setAttribute('aria-expanded', 'false');
   }
 
   // ───────────────────────────────────────────────────────────
@@ -380,74 +444,16 @@
     balanceIncome.textContent = formatMoney(totalIncome);
     balanceExpense.textContent = formatMoney(totalExpense);
 
-    if (statTotalIncome) statTotalIncome.textContent = formatMoney(allIncome);
-    if (statTotalExpense) statTotalExpense.textContent = formatMoney(allExpense);
-
-    updateDonutChart(totalIncome, totalExpense, totalBalance);
     drawPieChart(monthTx.filter(t => t.type === 'expense'));
 
     renderLimits(monthTx);
     renderGoals();
     renderRecurring();
-    renderHomeTransactions(filtered);
     checkLimitsAlert(monthTx);
   }
 
-  function renderHomeTransactions(filtered) {
-    if (!transactionList) return;
-    transactionList.innerHTML = '';
-
-    if (filtered.length === 0) {
-      emptyState?.classList.remove('hidden');
-      transactionList.classList.add('hidden');
-    } else {
-      emptyState?.classList.add('hidden');
-      transactionList.classList.remove('hidden');
-
-      const byDate = {};
-      filtered.forEach(t => {
-        const d = new Date(t.transaction_date || t.date);
-        const key = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
-        if (!byDate[key]) byDate[key] = [];
-        byDate[key].push(t);
-      });
-
-      Object.keys(byDate).forEach(dateKey => {
-        const dateHeader = document.createElement('div');
-        dateHeader.className = 'date-header';
-        dateHeader.innerHTML = `<span>${dateKey}</span>`;
-        transactionList.appendChild(dateHeader);
-
-        byDate[dateKey].forEach(t => {
-          const item = document.createElement('li');
-          item.className = 'transaction-item';
-          const isIncome = t.type === 'income';
-          const iconClass = isIncome ? 'income' : 'expense';
-          const sign = isIncome ? '+' : '–';
-          const icon = window.budgetStorage.CATEGORY_ICONS[t.category] || '📦';
-          const catColor = getCategoryColor(t.category);
-
-          item.innerHTML = `
-            <div class="transaction-info">
-              <div class="transaction-icon ${iconClass}" style="background:${catColor}20; color:${catColor};">${icon}</div>
-              <div class="transaction-details">
-                <div class="title">${escapeHtml(t.description)}</div>
-                <div class="subtitle">${t.category} · ${formatDate(t.transaction_date || t.date)}</div>
-              </div>
-            </div>
-            <div style="display:flex; align-items:center; gap:var(--space-2);">
-              <div class="transaction-amount ${iconClass}" style="color:${catColor};">${sign}${formatMoney(t.amount)}</div>
-              <button class="btn btn-ghost btn-sm" onclick="window.budgetApp.deleteTx('${t.id}')">Удалить</button>
-            </div>
-          `;
-          transactionList.appendChild(item);
-        });
-      });
-    }
-  }
-
   // ───────────────────────────────────────────────────────────
-  // Рендер истории (вторая вкладка) — с календарём и сводкой
+  // Рендер истории (вторая вкладка) — с дропдаунами и сводкой
   // ───────────────────────────────────────────────────────────
   function renderHistory() {
     if (!historyList) return;
@@ -549,35 +555,18 @@
   }
 
   // ───────────────────────────────────────────────────────────
-  // Диаграмма доходов/расходов (donut) — только круг с балансом внутри
-  // ───────────────────────────────────────────────────────────
-  function updateDonutChart(income, expense, balance) {
-    const circumference = 283;
-    const total = income + expense || 1;
-    const incPct = income / total;
-    const expPct = expense / total;
-
-    const donutIncome = document.getElementById('donut-income');
-    const donutExpense = document.getElementById('donut-expense');
-    const donutTotal = document.getElementById('donut-total');
-
-    if (donutIncome) donutIncome.style.strokeDashoffset = circumference * (1 - incPct);
-    if (donutExpense) donutExpense.style.strokeDashoffset = circumference * (1 - expPct);
-    if (donutTotal) donutTotal.textContent = formatMoney(balance);
-  }
-
-  // ───────────────────────────────────────────────────────────
-  // Круговая диаграмма по категориям расходов
+  // Donut-диаграмма расходов по категориям (как кольцо баланса было)
   // ───────────────────────────────────────────────────────────
   function drawPieChart(expenseTransactions) {
     const canvas = pieChartCanvas;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    const size = 200;
+    const size = 280;
     canvas.width = size;
     canvas.height = size;
     const center = size / 2;
     const radius = size / 2 - 20;
+    const innerRadius = radius * 0.55; // donut hole
 
     const byCategory = {};
     expenseTransactions.forEach(t => {
@@ -589,7 +578,7 @@
 
     if (total === 0 || items.length === 0) {
       ctx.clearRect(0, 0, size, size);
-      ctx.font = '14px var(--font-sans)';
+      ctx.font = '16px var(--font-sans)';
       ctx.fillStyle = '#6B5E57';
       ctx.textAlign = 'center';
       ctx.fillText('Нет расходов', center, center);
@@ -605,16 +594,17 @@
       const color = getCategoryColor(category);
       const sliceAngle = (amount / total) * 2 * Math.PI;
 
+      // Рисуем сектор donut
       ctx.beginPath();
-      ctx.moveTo(center, center);
-      ctx.arc(center, center, radius, currentAngle, currentAngle + sliceAngle);
+      ctx.arc(center, center, radius, currentAngle, currentAngle + sliceAngle, false);
+      ctx.arc(center, center, innerRadius, currentAngle + sliceAngle, currentAngle, true);
       ctx.closePath();
       ctx.fillStyle = color;
       ctx.fill();
 
       const pct = (amount / total * 100).toFixed(0);
       legendHtml += `
-        <div class="legend-item" style="margin-bottom:var(--space-1);">
+        <div class="legend-item">
           <div class="legend-dot" style="background:${color}"></div>
           <span>${category}: ${formatMoney(amount)} (${pct}%)</span>
         </div>
