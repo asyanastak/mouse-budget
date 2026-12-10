@@ -7,7 +7,6 @@ function getSupabase() {
 }
 
 // --- Транзакции ---
-
 async function getTransactions() {
   const sb = getSupabase();
   if (!sb) return [];
@@ -27,16 +26,14 @@ async function addTransaction(transaction) {
   if (!sb) return [];
   const { data, error } = await sb
     .from('transactions')
-    .insert([
-      {
-        user_id: transaction.userId,
-        type: transaction.type,
-        amount: transaction.amount,
-        category: transaction.category,
-        description: transaction.description,
-        transaction_date: transaction.date
-      }
-    ])
+    .insert([{
+      user_id: transaction.userId,
+      type: transaction.type,
+      amount: transaction.amount,
+      category: transaction.category,
+      description: transaction.description,
+      transaction_date: transaction.date
+    }])
     .select();
   if (error) {
     console.error('Ошибка добавления операции:', error);
@@ -72,8 +69,7 @@ async function clearTransactions() {
   }
 }
 
-// --- Категории с цветами ---
-
+// --- Категории ---
 async function getCategories() {
   const sb = getSupabase();
   if (!sb) return [];
@@ -101,8 +97,7 @@ async function addCategory(name, color) {
   return getCategories();
 }
 
-// --- Лимиты по категориям ---
-
+// --- Лимиты ---
 async function getBudgetLimits(userId) {
   const sb = getSupabase();
   if (!sb) return [];
@@ -130,6 +125,20 @@ async function addBudgetLimit(categoryName, limitAmount, periodMonth, userId) {
   return getBudgetLimits(userId);
 }
 
+async function updateBudgetLimit(id, limitAmount, userId) {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const { error } = await sb
+    .from('budget_limits')
+    .update({ limit_amount: limitAmount })
+    .match({ id });
+  if (error) {
+    console.error('Ошибка обновления лимита:', error);
+    return [];
+  }
+  return getBudgetLimits(userId);
+}
+
 async function deleteBudgetLimit(id, userId) {
   const sb = getSupabase();
   if (!sb) return [];
@@ -142,7 +151,6 @@ async function deleteBudgetLimit(id, userId) {
 }
 
 // --- Цели накоплений ---
-
 async function getSavingsGoals(userId) {
   const sb = getSupabase();
   if (!sb) return [];
@@ -196,7 +204,6 @@ async function deleteSavingsGoal(id, userId) {
 }
 
 // --- Повторяющиеся транзакции ---
-
 async function getRecurringTransactions(userId) {
   const sb = getSupabase();
   if (!sb) return [];
@@ -225,6 +232,20 @@ async function addRecurringTransaction(category, amount, type, frequency, startD
   return getRecurringTransactions(userId);
 }
 
+async function updateRecurringTransaction(id, updates, userId) {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const { error } = await sb
+    .from('recurring_transactions')
+    .update(updates)
+    .match({ id });
+  if (error) {
+    console.error('Ошибка обновления повторяющейся:', error);
+    return [];
+  }
+  return getRecurringTransactions(userId);
+}
+
 async function deleteRecurringTransaction(id, userId) {
   const sb = getSupabase();
   if (!sb) return [];
@@ -236,7 +257,7 @@ async function deleteRecurringTransaction(id, userId) {
   return getRecurringTransactions(userId);
 }
 
-// Идентификаторы категорий с иконками (цвета берутся из таблицы categories)
+// Иконки категорий
 const CATEGORY_ICONS = {
   'Продукты': '🛒',
   'Транспорт': '🚗',
@@ -250,7 +271,7 @@ const CATEGORY_ICONS = {
   'Прочее': '📦'
 };
 
-// Экспортируем в глобальную область для app.js
+// Экспорт
 window.budgetStorage = {
   getTransactions,
   addTransaction,
@@ -260,6 +281,7 @@ window.budgetStorage = {
   addCategory,
   getBudgetLimits,
   addBudgetLimit,
+  updateBudgetLimit,
   deleteBudgetLimit,
   getSavingsGoals,
   addSavingsGoal,
@@ -267,6 +289,7 @@ window.budgetStorage = {
   deleteSavingsGoal,
   getRecurringTransactions,
   addRecurringTransaction,
+  updateRecurringTransaction,
   deleteRecurringTransaction,
   CATEGORY_ICONS
 };
