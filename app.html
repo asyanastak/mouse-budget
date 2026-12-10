@@ -2,25 +2,28 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="dsh-design" content="app">
   <title>Бюджет · Мышиный бюджет</title>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/components.css">
   <style>
-    body { min-height: 100vh; display: flex; flex-direction: column; }
-    main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 var(--space-4) var(--space-10); }
+    body { min-height: 100vh; display: flex; flex-direction: column; background: var(--color-bg); }
+    main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 var(--space-4) calc(var(--space-10) + env(safe-area-inset-bottom)); padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 
     .page-header {
       position: sticky;
       top: 0;
       z-index: 60;
+      background: rgba(255,255,255,0.9);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: var(--border-width) solid var(--color-line);
     }
 
     .user-chip { display:inline-flex; align-items:center; gap:var(--space-2); font-size:var(--text-xs); padding:var(--space-1) var(--space-3); background:var(--color-surface); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-full); color:var(--color-text-muted); }
 
     .chart-wrap { background:var(--color-surface); border-radius:var(--radius-lg); padding:var(--space-4); border:var(--border-width) solid var(--color-line); margin-bottom:var(--space-4); }
-
     .chart-wrap h3 { font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:var(--space-3); text-transform:uppercase; letter-spacing:0.05em; font-weight:var(--font-weight-medium); }
 
     .donut-wrap { display:flex; flex-direction:column; align-items:center; gap:var(--space-3); }
@@ -31,11 +34,9 @@
     .donut-income-ring { stroke:var(--color-success); stroke-dasharray:283; stroke-dashoffset:283; transition:stroke-dashoffset 0.5s ease; }
     .donut-expense-ring { stroke:var(--color-danger); stroke-dasharray:283; stroke-dashoffset:283; transition:stroke-dashoffset 0.5s ease; }
     .donut-label { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
-    .donut-total { font-size:20px; font-weight:700; color:var(--color-text); display:block; }
+    .donut-total { font-size:24px; font-weight:700; color:var(--color-text); display:block; }
     .donut-sub { font-size:12px; color:var(--color-text-muted); display:block; }
-    .legend { display:flex; justify-content:center; gap:var(--space-4); flex-wrap:wrap; }
-    .legend-item { display:flex; align-items:center; gap:var(--space-2); font-size:var(--text-sm); }
-    .legend-dot { width:10px; height:10px; border-radius:50%; }
+    /* легенда убрана — не нужна */
 
     .pie-wrap { background:var(--color-surface); border-radius:var(--radius-lg); padding:var(--space-4); border:var(--border-width) solid var(--color-line); margin-bottom:var(--space-4); }
     .pie-wrap h3 { font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:var(--space-3); text-transform:uppercase; letter-spacing:0.05em; font-weight:var(--font-weight-medium); }
@@ -51,10 +52,13 @@
     .action-btn .label { font-size:var(--text-sm); font-weight:500; }
     .action-btn .sub { font-size:var(--text-xs); color:var(--color-text-muted); }
 
-    .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--color-surface); border-top:var(--border-width) solid var(--color-line); display:flex; justify-content:space-around; padding:var(--space-2) 0; z-index:50; }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:rgba(255,255,255,0.95); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border-top:var(--border-width) solid var(--color-line); display:flex; justify-content:space-around; padding:var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom)); z-index:50; padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); }
     .nav-item { display:flex; flex-direction:column; align-items:center; gap:var(--space-1); color:var(--color-text-muted); text-decoration:none; font-size:10px; padding:var(--space-1); min-width:60px; }
     .nav-item.active { color:var(--color-primary); }
     .nav-item svg { width:22px; height:22px; }
+
+    .tab-content { display:block; }
+    .tab-content.hidden { display:none; }
 
     .modal { position:fixed; inset:0; background:rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; z-index:100; opacity:0; pointer-events:none; transition:opacity 0.2s ease; }
     .modal.open { opacity:1; pointer-events:auto; }
@@ -70,12 +74,8 @@
     .form-row input, .form-row select, .form-row textarea { width:100%; padding:var(--space-3) var(--space-4); font-size:var(--text-base); font-family:inherit; border:var(--border-width) solid var(--color-line); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text); }
     .form-row input:focus, .form-row select:focus, .form-row textarea:focus { outline:none; border-color:var(--color-primary); }
     .form-row textarea { min-height:80px; resize:vertical; }
-    .category-grid { display:grid; grid-template-columns: repeat(4, 1fr); gap:var(--space-2); margin-bottom:var(--space-4); }
-    .category-btn { padding:var(--space-3) var(--space-2); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text); font-size:var(--text-sm); cursor:pointer; text-align:center; }
-    .category-btn.active { border-color:var(--color-primary); color:var(--color-primary); background:var(--color-success-bg); }
-    .category-btn.expense.active { background:var(--color-danger-bg); color:var(--color-danger); }
     .submit-row { display:flex; gap:var(--space-3); margin-top:var(--space-4); }
-    .toast { position:fixed; bottom:var(--space-8); left:50%; transform:translateX(-50%); background:var(--color-text); color:#fff; padding:var(--space-3) var(--space-5); border-radius:var(--radius-full); font-size:var(--text-sm); opacity:0; pointer-events:none; transition:opacity 0.3s ease; z-index:200; white-space:nowrap; }
+    .toast { position:fixed; bottom:calc(var(--space-8) + 88px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); background:var(--color-text); color:#fff; padding:var(--space-3) var(--space-5); border-radius:var(--radius-full); font-size:var(--text-sm); opacity:0; pointer-events:none; transition:opacity 0.3s ease; z-index:200; white-space:nowrap; }
     .toast.show { opacity:1; }
     .filter-bar { display:flex; gap:var(--space-2); margin-bottom:var(--space-3); overflow-x:auto; padding-bottom:var(--space-2); }
     .filter-chip { padding:var(--space-2) var(--space-3); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-full); background:var(--color-surface); font-size:var(--text-sm); color:var(--color-text-muted); cursor:pointer; white-space:nowrap; }
@@ -109,7 +109,9 @@
     .btn-icon { background:none; border:none; font-size:20px; color:var(--color-primary); cursor:pointer; padding:var(--space-1); line-height:1; }
     .btn-icon:hover { color:var(--color-primary-hover); }
 
-    .page-content-bottom { padding-bottom: var(--space-10); }
+    /* History date filter */
+    .history-filters { display:flex; gap:var(--space-2); margin-bottom:var(--space-3); flex-wrap:wrap; align-items:center; }
+    .history-filters select { padding:var(--space-2) var(--space-3); border:var(--border-width) solid var(--color-line); border-radius:var(--radius-md); background:var(--color-surface); font-size:var(--text-sm); color:var(--color-text); }
 
     @media (max-width: 480px) {
       .category-grid { grid-template-columns: repeat(4, 1fr); }
@@ -118,126 +120,148 @@
 </head>
 <body>
   <header class="page-header">
-    <div class="flex justify-between items-center">
+    <div class="flex justify-between items-center" style="padding:var(--space-3) var(--space-4);">
       <div class="user-chip" id="user-chip">Пользователь</div>
       <button class="btn btn-ghost btn-sm" id="logout-btn">Выйти</button>
     </div>
   </header>
 
-  <main class="page-content-bottom">
-    <div>
-      <h1 class="page-title">Мышиный бюджет</h1>
-      <p class="page-subtitle mb-4">Доходы и расходы для двоих</p>
+  <main>
+    <!-- ВКЛАДКА ГЛАВНАЯ -->
+    <div id="tab-home" class="tab-content">
+      <div style="padding:var(--space-4);">
+        <h1 class="page-title">Мышиный бюджет</h1>
+        <p class="page-subtitle mb-4">Доходы и расходы для двоих</p>
 
-      <!-- Баланс -->
-      <div class="balance-card mb-4">
-        <div class="balance-label">Общий баланс семьи</div>
-        <div class="balance-value" id="balance-total">0 ₽</div>
-        <div class="balance-row">
-          <div class="balance-item">
-            <div class="label">Доходы за месяц</div>
-            <div class="value income" id="balance-income">0 ₽</div>
-          </div>
-          <div class="balance-item">
-            <div class="label">Расходы за месяц</div>
-            <div class="value expense" id="balance-expense">0 ₽</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Статистика общая -->
-      <div class="stats-grid mb-4">
-        <div class="stat-card income">
-          <div class="label">Общий доход</div>
-          <div class="value" id="stat-total-income">0 ₽</div>
-        </div>
-        <div class="stat-card expense">
-          <div class="label">Общий расход</div>
-          <div class="value" id="stat-total-expense">0 ₽</div>
-        </div>
-      </div>
-
-      <!-- Диаграмма доходы/расходы -->
-      <div class="chart-wrap mb-4">
-        <h3>Соотношение доходов и расходов</h3>
-        <div class="donut-wrap">
-          <div class="donut">
-            <svg viewBox="0 0 100 100">
-              <circle class="donut-circle donut-bg" cx="50" cy="50" r="45"></circle>
-              <circle id="donut-income" class="donut-circle donut-income-ring" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
-              <circle id="donut-expense" class="donut-circle donut-expense-ring" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
-            </svg>
-            <div class="donut-label">
-              <span class="donut-total" id="donut-total">0 ₽</span>
-              <span class="donut-sub" id="donut-sub">баланс</span>
+        <!-- Баланс -->
+        <div class="balance-card mb-4">
+          <div class="balance-label">Общий баланс семьи</div>
+          <div class="balance-value" id="balance-total">0 ₽</div>
+          <div class="balance-row">
+            <div class="balance-item">
+              <div class="label">Доходы за месяц</div>
+              <div class="value income" id="balance-income">0 ₽</div>
+            </div>
+            <div class="balance-item">
+              <div class="label">Расходы за месяц</div>
+              <div class="value expense" id="balance-expense">0 ₽</div>
             </div>
           </div>
-          <div class="legend">
-            <div class="legend-item"><div class="legend-dot" style="background:var(--color-success);"></div>Доходы</div>
-            <div class="legend-item"><div class="legend-dot" style="background:var(--color-danger);"></div>Расходы</div>
+        </div>
+
+        <!-- Статистика общая -->
+        <div class="stats-grid mb-4">
+          <div class="stat-card income">
+            <div class="label">Общий доход</div>
+            <div class="value" id="stat-total-income">0 ₽</div>
+          </div>
+          <div class="stat-card expense">
+            <div class="label">Общий расход</div>
+            <div class="value" id="stat-total-expense">0 ₽</div>
           </div>
         </div>
-      </div>
 
-      <!-- Круговая диаграмма по категориям -->
-      <div class="pie-wrap mb-4">
-        <h3>Расходы по категориям</h3>
-        <div class="pie-canvas-wrap">
-          <canvas id="pie-chart"></canvas>
+        <!-- Диаграмма доходы/расходы (только круг + остаток внутри) -->
+        <div class="chart-wrap mb-4">
+          <h3>Соотношение доходов и расходов</h3>
+          <div class="donut-wrap">
+            <div class="donut">
+              <svg viewBox="0 0 100 100">
+                <circle class="donut-circle donut-bg" cx="50" cy="50" r="45"></circle>
+                <circle id="donut-income" class="donut-circle donut-income-ring" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
+                <circle id="donut-expense" class="donut-circle donut-expense-ring" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"></circle>
+              </svg>
+              <div class="donut-label">
+                <span class="donut-total" id="donut-total">0 ₽</span>
+                <span class="donut-sub" id="donut-sub"></span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div id="pie-legend"></div>
-      </div>
 
-      <!-- Быстрые действия -->
-      <div class="actions-row mb-4">
-        <a href="#" class="action-btn income" id="quick-income">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="2" x2="12" y2="22"></line><path d="M5 12H19"></path></svg>
-          <div class="label">Доход</div>
-          <div class="sub">Прибавить деньги</div>
-        </a>
-        <a href="#" class="action-btn expense" id="quick-expense">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="2" x2="12" y2="22"></line><path d="M19 12H5"></path></svg>
-          <div class="label">Расход</div>
-          <div class="sub">Списать деньги</div>
-        </a>
-      </div>
+        <!-- Круговая диаграмма по категориям -->
+        <div class="pie-wrap mb-4">
+          <h3>Расходы по категориям</h3>
+          <div class="pie-canvas-wrap">
+            <canvas id="pie-chart"></canvas>
+          </div>
+          <div id="pie-legend"></div>
+        </div>
 
-      <!-- История -->
-      <div class="section-title flex justify-between items-center">
-        <span>История операций</span>
-        <div class="filter-bar" id="filter-bar"></div>
-      </div>
-      <ul class="transaction-list" id="transaction-list"></ul>
-      <div id="empty-state" class="empty-state hidden">
-        <p>Операций пока нет</p>
-        <p style="font-size:var(--text-sm);">Добавьте первую операцию — нажмите «Доход» или «Расход».</p>
-      </div>
+        <!-- Быстрые действия -->
+        <div class="actions-row mb-4">
+          <a href="#" class="action-btn income" id="quick-income">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="2" x2="12" y2="22"></line><path d="M5 12H19"></path></svg>
+            <div class="label">Доход</div>
+            <div class="sub">Прибавить деньги</div>
+          </a>
+          <a href="#" class="action-btn expense" id="quick-expense">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="2" x2="12" y2="22"></line><path d="M19 12H5"></path></svg>
+            <div class="label">Расход</div>
+            <div class="sub">Списать деньги</div>
+          </a>
+        </div>
 
-      <!-- Лимиты -->
-      <div class="section-header mb-4">
-        <span class="section-title">Лимиты по категориям</span>
-        <button class="btn-icon" id="add-limit-btn" aria-label="Добавить лимит">+</button>
-      </div>
-      <div id="limits-list"></div>
+        <!-- История на главной (сокращённо) -->
+        <div class="section-title flex justify-between items-center">
+          <span>Последние операции</span>
+          <div class="filter-bar" id="filter-bar"></div>
+        </div>
+        <ul class="transaction-list" id="transaction-list"></ul>
+        <div id="empty-state" class="empty-state hidden">
+          <p>Операций пока нет</p>
+          <p style="font-size:var(--text-sm);">Добавьте первую операцию — нажмите «Доход» или «Расход».</p>
+        </div>
 
-      <!-- Цели накоплений -->
-      <div class="section-header mb-4">
-        <span class="section-title">Цели накоплений</span>
-        <button class="btn-icon" id="add-goal-btn" aria-label="Добавить цель">+</button>
-      </div>
-      <div id="goals-list"></div>
+        <!-- Лимиты -->
+        <div class="section-header mb-4">
+          <span class="section-title">Лимиты по категориям</span>
+          <button class="btn-icon" id="add-limit-btn" aria-label="Добавить лимит">+</button>
+        </div>
+        <div id="limits-list"></div>
 
-      <!-- Повторяющиеся транзакции -->
-      <div class="section-header mb-4">
-        <span class="section-title">Повторяющиеся транзакции</span>
-        <button class="btn-icon" id="add-recurring-btn" aria-label="Добавить автоплатёж">+</button>
+        <!-- Цели накоплений -->
+        <div class="section-header mb-4">
+          <span class="section-title">Цели накоплений</span>
+          <button class="btn-icon" id="add-goal-btn" aria-label="Добавить цель">+</button>
+        </div>
+        <div id="goals-list"></div>
+
+        <!-- Повторяющиеся транзакции -->
+        <div class="section-header mb-4">
+          <span class="section-title">Повторяющиеся транзакции</span>
+          <button class="btn-icon" id="add-recurring-btn" aria-label="Добавить автоплатёж">+</button>
+        </div>
+        <div id="recurring-list"></div>
       </div>
-      <div id="recurring-list"></div>
+    </div>
+
+    <!-- ВКЛАДКА ИСТОРИЯ -->
+    <div id="tab-history" class="tab-content hidden">
+      <div style="padding:var(--space-4);">
+        <h1 class="page-title">История операций</h1>
+        <p class="page-subtitle mb-4">Все доходы и расходы с фильтрами</p>
+
+        <!-- Фильтры истории -->
+        <div class="history-filters">
+          <div class="filter-bar" id="history-filter-bar"></div>
+          <select id="history-date-filter" style="flex:1; max-width:200px;">
+            <option value="week">Неделя</option>
+            <option value="month" selected>Месяц</option>
+            <option value="all">Все время</option>
+          </select>
+        </div>
+
+        <ul class="transaction-list" id="history-list"></ul>
+        <div id="history-empty" class="empty-state hidden">
+          <p>Операций за выбранный период нет</p>
+        </div>
+      </div>
     </div>
   </main>
 
   <nav class="bottom-nav">
-    <a href="#" class="nav-item active" aria-label="Главная">
+    <a href="#" class="nav-item active" id="nav-home" aria-label="Главная">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="12" x2="21" y2="12"></line></svg>
       <span>Главная</span>
     </a>
@@ -279,6 +303,10 @@
             <option value="Фриланс">Фриланс</option>
             <option value="Подарки">Подарки</option>
             <option value="Прочее">Прочее</option>
+            <option value="Интернет">Интернет</option>
+            <option value="Бытовая химия">Бытовая химия</option>
+            <option value="Еда вне дома">Еда вне дома</option>
+            <option value="Рассрочка">Рассрочка</option>
           </select>
         </div>
 
