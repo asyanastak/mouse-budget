@@ -160,13 +160,15 @@
         </div>
       </div>
 
-      <!-- Фильтры истории: категории + календарь -->
-      <div class="history-filters" style="gap: var(--space-3); flex-wrap: wrap; align-items: flex-end;">
-        <div class="filter-bar" id="history-filter-bar" role="tablist" aria-label="Фильтр по категориям" style="flex: 1; min-width: 0;"></div>
+            <!-- Фильтры истории: категории (верхний ряд) + даты (нижний ряд) -->
+      <div class="history-filters" style="display: flex; flex-direction: column; gap: var(--space-3);">
+        <!-- Ряд 1: чипы категорий -->
+        <div class="filter-bar" id="history-filter-bar" role="tablist" aria-label="Фильтр по категориям" style="overflow-x: auto; padding-bottom: var(--space-1);"></div>
 
-        <div class="date-picker-group" style="display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap;">
+        <!-- Ряд 2: пресеты дат + кастомный диапазон -->
+        <div class="date-picker-group" style="display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: space-between;">
           <!-- Быстрые пресеты -->
-          <div class="date-presets" style="display: flex; gap: var(--space-1);" role="group" aria-label="Быстрые периоды">
+          <div class="date-presets" style="display: flex; gap: var(--space-1); flex-wrap: wrap;" role="group" aria-label="Быстрые периоды">
             <button type="button" class="btn btn-sm btn-outline date-preset active" data-preset="today" style="min-width: auto; padding: var(--space-2) var(--space-3);">Сегодня</button>
             <button type="button" class="btn btn-sm btn-outline date-preset" data-preset="week" style="min-width: auto; padding: var(--space-2) var(--space-3);">Неделя</button>
             <button type="button" class="btn btn-sm btn-outline date-preset" data-preset="month" style="min-width: auto; padding: var(--space-2) var(--space-3);">Месяц</button>
@@ -174,11 +176,11 @@
           </div>
 
           <!-- Кастомный диапазон -->
-          <div class="custom-date-range" style="display: flex; gap: var(--space-2); align-items: center; margin-left: var(--space-2);">
+          <div class="custom-date-range" style="display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap;">
             <label for="hist-date-from" style="font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap;">с</label>
-            <input type="date" id="hist-date-from" class="input" style="width: auto; min-width: 140px; padding: var(--space-2) var(--space-3); font-size: var(--text-sm);">
+            <input type="date" id="hist-date-from" class="input" style="width: auto; min-width: 130px; padding: var(--space-2) var(--space-3); font-size: var(--text-sm);">
             <label for="hist-date-to" style="font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap;">по</label>
-            <input type="date" id="hist-date-to" class="input" style="width: auto; min-width: 140px; padding: var(--space-2) var(--space-3); font-size: var(--text-sm);">
+            <input type="date" id="hist-date-to" class="input" style="width: auto; min-width: 130px; padding: var(--space-2) var(--space-3); font-size: var(--text-sm);">
             <button type="button" class="btn btn-sm btn-primary" id="hist-apply-range" style="min-width: auto; padding: var(--space-2) var(--space-3);">Применить</button>
           </div>
         </div>
