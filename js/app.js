@@ -3,7 +3,6 @@
 // ============================================================
 
 (function () {
-  // Проверка авторизации
   const userId = localStorage.getItem('budget_user_id');
   const isAuth = localStorage.getItem('budget_auth') === 'true';
 
@@ -21,6 +20,13 @@
   const transactionList = document.getElementById('transaction-list');
   const emptyState = document.getElementById('empty-state');
   const filterBar = document.getElementById('filter-bar');
+
+  // Новые секции
+  const pieChartCanvas = document.getElementById('pie-chart');
+  const pieLegend = document.getElementById('pie-legend');
+  const limitsList = document.getElementById('limits-list');
+  const goalsList = document.getElementById('goals-list');
+  const recurringList = document.getElementById('recurring-list');
 
   // Модалка
   const modal = document.getElementById('add-modal');
@@ -40,6 +46,7 @@
 
   // Состояние
   let transactions = [];
+  let categories = [];
   let currentType = 'income';
   let currentFilter = 'all';
   let isLoading = false;
@@ -55,18 +62,15 @@
       location.href = 'index.html';
     });
 
-    // Модалка
     modalClose.addEventListener('click', closeModal);
     modalCancel.addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {
       if (e.target === modal) closeModal();
     });
 
-    // Переключение типа
     typeIncomeBtn.addEventListener('click', () => setType('income'));
     typeExpenseBtn.addEventListener('click', () => setType('expense'));
 
-    // Быстрые действия
     quickIncomeBtn.addEventListener('click', (e) => {
       e.preventDefault();
       setType('income');
@@ -78,15 +82,20 @@
       openModal();
     });
 
-    // Сабмит формы
     addForm.addEventListener('submit', (e) => {
       e.preventDefault();
       saveTransaction();
     });
 
-    // Загрузка и рендер
     await load();
     render();
+  }
+
+  async function load() {
+    transactions = await window.budgetStorage.getTransactions();
+    categories = await window.budgetStorage.getCategories();
+    buildFilters();
+    populateCategorySelect();
   }
 
   function setType(type) {
@@ -107,11 +116,6 @@
 
   function closeModal() {
     modal.classList.remove('open');
-  }
-
-  async function load() {
-    transactions = await window.budgetStorage.getTransactions();
-    buildFilters();
   }
 
   async function saveTransaction() {
@@ -164,11 +168,16 @@
     });
   }
 
+  function getCategoryColor(categoryName) {
+    const cat = categories.find(c => c.name === categoryName);
+    return cat ? cat.color : '#CC4520';
+  }
+
   function buildFilters() {
-    const categories = [...new Set(transactions.map(t => t.category))].sort();
+    const categoriesSet = [...new Set(transactions.map(t => t.category))].sort();
     filterBar.innerHTML = `
       <div class="filter-chip ${currentFilter === 'all' ? 'active' : ''}" data-filter="all">Все</div>
-      ${categories.map(cat => `
+      ${categoriesSet.map(cat => `
         <div class="filter-chip ${currentFilter === cat ? 'active' : ''}" data-filter="${cat}">${cat}</div>
       `).join('')}
     `;
@@ -180,18 +189,22 @@
     });
   }
 
+  function populateCategorySelect() {
+    categorySelect.innerHTML = categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+    if (currentType === 'income') categorySelect.value = 'Зарплата';
+    else categorySelect.value = 'Продукты';
+  }
+
   function render() {
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
 
-    // Фильтрация
     let filtered = transactions;
     if (currentFilter !== 'all') {
       filtered = transactions.filter(t => t.category === currentFilter);
     }
 
-    // Расчеты за месяц
     const monthTx = transactions.filter(t => {
       const d = new Date(t.transaction_date || t.date);
       return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
@@ -201,7 +214,6 @@
     const totalExpense = monthTx.filter(t => t.type === 'expense').reduce((sum, t) => sum + Number(t.amount), 0);
     const totalBalance = totalIncome - totalExpense;
 
-    // Общий баланс (все время)
     const allIncome = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + Number(t.amount), 0);
     const allExpense = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + Number(t.amount), 0);
     const allBalance = allIncome - allExpense;
@@ -210,10 +222,24 @@
     balanceIncome.textContent = formatMoney(totalIncome);
     balanceExpense.textContent = formatMoney(totalExpense);
 
-    // График
-    updateChart(totalIncome, totalExpense, allBalance);
+    const statTotalIncome = document.getElementById('stat-total-income');
+    const statTotalExpense = document.getElementById('stat-total-expense');
+    if (statTotalIncome) statTotalIncome.textContent = formatMoney(allIncome);
+    if (statTotalExpense) statTotalExpense.textContent = formatMoney(allExpense);
 
-    // Список
+    // Диаграмма по категориям (только расходы за месяц)
+    drawPieChart(monthTx.filter(t => t.type === 'expense'));
+
+    // Лимиты
+    renderLimits(monthTx);
+
+    // Цели
+    renderGoals();
+
+    // Повторяющиеся
+    renderRecurring();
+
+    // Список транзакций
     transactionList.innerHTML = '';
     if (filtered.length === 0) {
       emptyState.classList.remove('hidden');
@@ -222,7 +248,6 @@
       emptyState.classList.add('hidden');
       transactionList.classList.remove('hidden');
 
-      // Группировка по датам
       const byDate = {};
       filtered.forEach(t => {
         const d = new Date(t.transaction_date || t.date);
@@ -247,17 +272,18 @@
           const iconClass = isIncome ? 'income' : 'expense';
           const sign = isIncome ? '+' : '–';
           const icon = window.budgetStorage.CATEGORY_ICONS[t.category] || '📦';
+          const catColor = getCategoryColor(t.category);
 
           item.innerHTML = `
             <div class="transaction-info">
-              <div class="transaction-icon ${iconClass}">${icon}</div>
+              <div class="transaction-icon ${iconClass}" style="background:${catColor}; color:#fff;">${icon}</div>
               <div class="transaction-details">
                 <div class="title">${escapeHtml(t.description)}</div>
                 <div class="subtitle">${t.category} · ${formatDate(t.transaction_date || t.date)}</div>
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:var(--space-2);">
-              <div class="transaction-amount ${iconClass}">${sign}${formatMoney(t.amount)}</div>
+              <div class="transaction-amount ${iconClass}" style="color:${catColor};">${sign}${formatMoney(t.amount)}</div>
               <button class="btn btn-ghost btn-sm" aria-label="Удалить" onclick="window.budgetApp.deleteTx('${t.id}')">Удалить</button>
             </div>
           `;
@@ -265,22 +291,179 @@
         });
       });
     }
+
+    // Проверка лимитов (알ерт при 80%)
+    checkLimitsAlert(monthTx);
   }
 
-  function updateChart(income, expense, balance) {
-    const total = income + expense || 1;
-    const incPct = income / total;
-    const expPct = expense / total;
+  function drawPieChart(expenseTransactions) {
+    const canvas = pieChartCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const size = 200;
+    canvas.width = size;
+    canvas.height = size;
+    const center = size / 2;
+    const radius = size / 2 - 20;
 
-    const circumference = 283;
+    const byCategory = {};
+    expenseTransactions.forEach(t => {
+      byCategory[t.category] = (byCategory[t.category] || 0) + Number(t.amount);
+    });
 
-    const donutIncome = document.getElementById('donut-income');
-    const donutExpense = document.getElementById('donut-expense');
-    const donutTotal = document.getElementById('donut-total');
+    const items = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
+    const total = items.reduce((sum, [, amount]) => sum + amount, 0);
 
-    if (donutIncome) donutIncome.style.strokeDashoffset = circumference * (1 - incPct);
-    if (donutExpense) donutExpense.style.strokeDashoffset = circumference * (1 - expPct);
-    if (donutTotal) donutTotal.textContent = formatMoney(balance);
+    if (total === 0 || items.length === 0) {
+      ctx.clearRect(0, 0, size, size);
+      ctx.font = '14px var(--font-sans)';
+      ctx.fillStyle = '#6B5E57';
+      ctx.textAlign = 'center';
+      ctx.fillText('Нет расходов', center, center);
+      if (pieLegend) pieLegend.innerHTML = '';
+      return;
+    }
+
+    let currentAngle = -Math.PI / 2;
+    ctx.clearRect(0, 0, size, size);
+
+    let legendHtml = '';
+    items.forEach(([category, amount]) => {
+      const color = getCategoryColor(category);
+      const sliceAngle = (amount / total) * 2 * Math.PI;
+
+      ctx.beginPath();
+      ctx.moveTo(center, center);
+      ctx.arc(center, center, radius, currentAngle, currentAngle + sliceAngle);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+
+      const pct = (amount / total * 100).toFixed(0);
+      legendHtml += `
+        <div class="legend-item" style="margin-bottom:var(--space-1);">
+          <div class="legend-dot" style="background:${color}"></div>
+          <span>${category}: ${formatMoney(amount)} (${pct}%)</span>
+        </div>
+      `;
+
+      currentAngle += sliceAngle;
+    });
+
+    if (pieLegend) pieLegend.innerHTML = legendHtml;
+  }
+
+  function renderLimits(monthTx) {
+    if (!limitsList) return;
+    limitsList.innerHTML = '';
+
+    window.budgetStorage.getBudgetLimits(userId).then(limits => {
+      if (limits.length === 0) {
+        limitsList.innerHTML = '<p style="text-align:center; color:var(--color-text-muted); padding:var(--space-4);">Лимиты не настроены</p>';
+        return;
+      }
+
+      limits.forEach(limit => {
+        const spent = monthTx
+          .filter(t => t.type === 'expense' && t.category === limit.category_name)
+          .reduce((sum, t) => sum + Number(t.amount), 0);
+        const pct = (spent / Number(limit.limit_amount) * 100) || 0;
+        const over80 = pct >= 80;
+
+        const item = document.createElement('div');
+        item.className = 'limit-item';
+        item.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-2);">
+            <span style="font-weight:500;">${limit.category_name}</span>
+            <span style="font-size:var(--text-xs); color:${over80 ? '#C2290B' : 'var(--color-text-muted)'};">${pct.toFixed(0)}%</span>
+          </div>
+          <div class="limit-bar">
+            <div class="limit-bar-fill" style="width:${Math.min(pct, 100)}%; background:${over80 ? '#C2290B' : '#CF2E0E'};"></div>
+          </div>
+          <div style="font-size:var(--text-xs); display:flex; justify-content:space-between; margin-top:var(--space-1);">
+            <span>${formatMoney(spent)}</span>
+            <span>${formatMoney(limit.limit_amount)}</span>
+          </div>
+          ${over80 ? '<div style="font-size:var(--text-xs); color:#C2290B; margin-top:var(--space-1);">⚠️ Лимит почти исчерпан!</div>' : ''}
+        `;
+        limitsList.appendChild(item);
+      });
+    });
+  }
+
+  function checkLimitsAlert(monthTx) {
+    window.budgetStorage.getBudgetLimits(userId).then(limits => {
+      limits.forEach(limit => {
+        const spent = monthTx
+          .filter(t => t.type === 'expense' && t.category === limit.category_name)
+          .reduce((sum, t) => sum + Number(t.amount), 0);
+        const pct = (spent / Number(limit.limit_amount) * 100) || 0;
+        if (pct >= 80 && pct < 100) {
+          showToast(`⚠️ Лимит на "${limit.category_name}" исчерпан на ${pct.toFixed(0)}%`);
+        }
+      });
+    });
+  }
+
+  async function renderGoals() {
+    if (!goalsList) return;
+    goalsList.innerHTML = '';
+
+    const goals = await window.budgetStorage.getSavingsGoals(userId);
+    if (goals.length === 0) {
+      goalsList.innerHTML = '<p style="text-align:center; color:var(--color-text-muted); padding:var(--space-4);">Цели накоплений не настроены</p>';
+      return;
+    }
+
+    goals.forEach(goal => {
+      const pct = Math.min((Number(goal.current_amount) / Number(goal.target_amount)) * 100, 100) || 0;
+
+      const item = document.createElement('div');
+      item.className = 'goal-item';
+      item.innerHTML = `
+        <div style="display:flex; justify-content:space-between; margin-bottom:var(--space-2);">
+          <span style="font-weight:500;">${escapeHtml(goal.name)}</span>
+          <span style="font-size:var(--text-xs); color:var(--color-text-muted);">${pct.toFixed(0)}%</span>
+        </div>
+        <div class="goal-bar">
+          <div class="goal-bar-fill" style="width:${pct}%; background:#CF2E0E;"></div>
+        </div>
+        <div style="font-size:var(--text-xs); display:flex; justify-content:space-between; margin-top:var(--space-1);">
+          <span>${formatMoney(goal.current_amount)}</span>
+          <span>${formatMoney(goal.target_amount)}</span>
+        </div>
+      `;
+      goalsList.appendChild(item);
+    });
+  }
+
+  async function renderRecurring() {
+    if (!recurringList) return;
+    recurringList.innerHTML = '';
+
+    const recurring = await window.budgetStorage.getRecurringTransactions(userId);
+    if (recurring.length === 0) {
+      recurringList.innerHTML = '<p style="text-align:center; color:var(--color-text-muted); padding:var(--space-4);">Повторяющихся транзакций нет</p>';
+      return;
+    }
+
+    recurring.forEach(r => {
+      const item = document.createElement('div');
+      item.className = 'recurring-item';
+      item.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-weight:500;">${escapeHtml(r.category)}</div>
+            <div style="font-size:var(--text-xs); color:var(--color-text-muted);">${r.type === 'income' ? 'Доход' : 'Расход'} · ${r.frequency}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:bold; color:${r.type === 'income' ? '#2B6CB0' : '#C2290B'}">${formatMoney(r.amount)}</div>
+            <div style="font-size:var(--text-xs); color:var(--color-text-muted);">${r.start_date}</div>
+          </div>
+        </div>
+      `;
+      recurringList.appendChild(item);
+    });
   }
 
   function escapeHtml(text) {
@@ -294,10 +477,9 @@
     const toast = document.getElementById('toast');
     toast.textContent = message;
     toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 2000);
+    setTimeout(() => toast.classList.remove('show'), 3000);
   }
 
-  // Экспортируем для использования в onclick
   window.budgetApp = { deleteTx };
 
   init();
