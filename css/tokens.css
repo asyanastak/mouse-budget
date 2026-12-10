@@ -1,0 +1,114 @@
+/* ============================================================
+   Токены дизайна — Мышиный бюджет (Telegram Mini App)
+   Тема: Glass (iOS 17/18 style) — точная спецификация
+   ============================================================ */
+
+:root {
+  /* ── Фон / поверхности / текст ───────────────────────────── */
+  --color-bg: #EAF0F6;
+  --color-surface: #F7F9FC;
+  --color-surface-hover: #FFFFFF;
+  --color-text: #10151C;
+  --color-text-muted: #4F5B69;
+  --color-line: #D5DEE8;
+
+  /* ── Бренд: primary (оранжево-красный, текст на нём #FFFFFF) ── */
+  --color-primary: #CC4520;
+  --color-primary-hover: #B33D1D;
+  --color-primary-text: #FFFFFF;
+
+  /* ── Акцент (синий, только для графики/крупного текста) ────── */
+  --color-accent: #2B6CB0;
+  --color-accent-hover: #245C92;
+  --color-accent-text: #FFFFFF;
+
+  /* ── Ссылки и мелкие акценты ────────────────────────────── */
+  --color-link: #2B6CB0;
+  --color-link-hover: #245C92;
+
+  /* ── Семантические цвета (доход / расход) ───────────────── */
+  --color-success: #2B6CB0;
+  --color-success-bg: rgba(43, 108, 176, 0.10);
+  --color-success-text: #2B6CB0;
+
+  --color-danger: #CC4520;
+  --color-danger-bg: rgba(204, 69, 32, 0.10);
+  --color-danger-text: #CC4520;
+
+  --color-warning: #FFB800;
+  --color-warning-bg: rgba(255, 184, 0, 0.10);
+  --color-warning-text: #FFB800;
+
+  /* ── Шрифты ─────────────────────────────────────────────── */
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-weight-heading: 600;
+  --font-weight-body: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* ── Размеры шрифта (лесенка 1.2) ───────────────────────── */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 40px;
+
+  /* ── Отступы (кратны 4/8) ───────────────────────────────── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ── Радиусы — 18px (md/lg) ─────────────────────────────── */
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+
+  /* ── Тени — 0 10px 30px rgba(16,21,28,.10) ─────────────── */
+  --shadow-sm: 0 2px 8px rgba(16, 21, 28, 0.06);
+  --shadow-md: 0 10px 30px rgba(16, 21, 28, 0.10);
+  --shadow-lg: 0 20px 50px rgba(16, 21, 28, 0.12);
+
+  /* ── Границы ────────────────────────────────────────────── */
+  --border-width: 1px;
+  --border-color: rgba(255, 255, 255, 0.6);
+  --border-color-solid: var(--color-line);
+
+  /* ── Glass / Frosted overlays ───────────────────────────── */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(255, 255, 255, 0.5);
+  --glass-blur: blur(20px);
+  --glass-blur-light: blur(10px);
+
+  /* ── Background blobs (мягкие светлые пятна на фоне) ────── */
+  --bg-blob-1: radial-gradient(circle at 20% 15%, #FFD9C7 0, transparent 45%);
+  --bg-blob-2: radial-gradient(circle at 85% 70%, #C9E2FF 0, transparent 50%);
+
+  /* ── iOS Safe areas ─────────────────────────────────────── */
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
+  --safe-left: env(safe-area-inset-left);
+  --safe-right: env(safe-area-inset-right);
+
+  /* ── Tab bar / Nav bar heights ──────────────────────────── */
+  --nav-height: 44px;
+  --tab-height: 49px;
+  --tab-height-total: calc(var(--tab-height) + var(--safe-bottom));
+
+  /* ── Chart sizes ────────────────────────────────────────── */
+  --donut-size: 200px;
+  --donut-stroke: 10px;
+  --donut-radius: 45px;
+  --pie-size: 200px;
+}
