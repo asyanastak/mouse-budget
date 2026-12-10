@@ -57,6 +57,9 @@
   let currentFilter = 'all';
   let isLoading = false;
 
+  // Инициализируем window.budgetApp СРАЗУ, чтобы методы могли к нему привязываться
+  window.budgetApp = { deleteTx: null };
+
   // Инициализация
   async function init() {
     userChip.textContent = `ID ${userId}`;
@@ -559,7 +562,7 @@
     render();
   }
 
-  // ===== ОБРАБОТЧИКИ РЕДАКТИРОВАНИЯ / УДАЛЕНИЯ =====
+  // ===== ОБРАБОТЧИКИ РЕДАКТИРОВАНИЯ / УДАЛЕНИЯ (привязываем к window.budgetApp) =====
 
   // Лимиты
   window.budgetApp.editLimit = async (id, catName, currentAmount) => {
@@ -639,6 +642,14 @@
     render();
   };
 
+  // Удаление транзакции (уже было)
+  window.budgetApp.deleteTx = async (id) => {
+    if (!confirm('Удалить операцию?')) return;
+    await window.budgetStorage.deleteTransaction(id);
+    await load();
+    render();
+  };
+
   function escapeHtml(text) {
     if (!text) return '';
     const div = document.createElement('div');
@@ -652,8 +663,6 @@
     toast.classList.add('show');
     setTimeout(() => toast.classList.remove('show'), 3000);
   }
-
-  window.budgetApp = { deleteTx };
 
   init();
 })();
