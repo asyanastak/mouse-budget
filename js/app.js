@@ -1,6 +1,10 @@
 // ============================================================
+// Инициализация window.budgetApp ДО ВСЕГО ОСТАЛЬНОГО
+// ============================================================
+window.budgetApp = { deleteTx: null };
+
+// ============================================================
 // Основное приложение Мышиного бюджета (с Supabase)
-// Полная версия с редактированием лимитов, целей, повторяющихся
 // ============================================================
 
 (function () {
@@ -56,9 +60,6 @@
   let currentType = 'income';
   let currentFilter = 'all';
   let isLoading = false;
-
-  // Инициализируем window.budgetApp СРАЗУ, чтобы методы могли к нему привязываться
-  window.budgetApp = { deleteTx: null };
 
   // Инициализация
   async function init() {
@@ -562,7 +563,7 @@
     render();
   }
 
-  // ===== ОБРАБОТЧИКИ РЕДАКТИРОВАНИЯ / УДАЛЕНИЯ (привязываем к window.budgetApp) =====
+  // ===== ОБРАБОТЧИКИ РЕДАКТИРОВАНИЯ / УДАЛЕНИЯ (пишем в window.budgetApp) =====
 
   // Лимиты
   window.budgetApp.editLimit = async (id, catName, currentAmount) => {
@@ -642,7 +643,7 @@
     render();
   };
 
-  // Удаление транзакции (уже было)
+  // Удаление транзакции
   window.budgetApp.deleteTx = async (id) => {
     if (!confirm('Удалить операцию?')) return;
     await window.budgetStorage.deleteTransaction(id);
