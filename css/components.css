@@ -659,4 +659,17 @@ main {
 /* ───────────────────────────────────────────────────────────
    Safe area отступы для контента
    ─────────────────────────────────────────────────────────── */
+/* ───────────────────────────────────────────────────────────
+   History filters — two rows layout
+   ─────────────────────────────────────────────────────────── */
+.history-filters { width: 100%; }
+.history-filters .filter-bar { flex: 1; min-width: 0; }
+.history-filters .date-picker-group { width: 100%; }
+.history-filters .date-presets { flex: 1; min-width: 0; }
+.history-filters .custom-date-range { flex: 1; min-width: 0; justify-content: flex-end; }
+
+@media (max-width: 380px) {
+  .history-filters .date-presets { order: 1; width: 100%; justify-content: center; }
+  .history-filters .custom-date-range { order: 2; width: 100%; justify-content: center; }
+}
 .content-wrap { padding: var(--space-4) var(--space-4) calc(var(--tab-height-total) + var(--space-4)); }
