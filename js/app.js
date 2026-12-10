@@ -125,7 +125,7 @@
     navTitle.textContent = 'Мышиный бюджет';
 
     // Выход
-    logoutBtn.addEventListener('click', async () => {
+    logoutBtn?.addEventListener('click', async () => {
       localStorage.removeItem('budget_auth');
       localStorage.removeItem('budget_user_id');
       localStorage.removeItem('budget_user_name');
@@ -133,29 +133,29 @@
     });
 
     // Навигация вкладок
-    navHome.addEventListener('click', (e) => { e.preventDefault(); switchTab('home'); });
-    navHistory.addEventListener('click', (e) => { e.preventDefault(); switchTab('history'); });
+    navHome?.addEventListener('click', (e) => { e.preventDefault(); switchTab('home'); });
+    navHistory?.addEventListener('click', (e) => { e.preventDefault(); switchTab('history'); });
 
     // Модалка операции
-    modalClose.addEventListener('click', closeModal);
-    modalCancel.addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    modalClose?.addEventListener('click', closeModal);
+    modalCancel?.addEventListener('click', closeModal);
+    modal?.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
     // Тип операции
-    typeIncomeBtn.addEventListener('click', () => setType('income'));
-    typeExpenseBtn.addEventListener('click', () => setType('expense'));
+    typeIncomeBtn?.addEventListener('click', () => setType('income'));
+    typeExpenseBtn?.addEventListener('click', () => setType('expense'));
 
     // Быстрые действия
-    quickIncomeBtn.addEventListener('click', (e) => { e.preventDefault(); setType('income'); openModal(); });
-    quickExpenseBtn.addEventListener('click', (e) => { e.preventDefault(); setType('expense'); openModal(); });
+    quickIncomeBtn?.addEventListener('click', (e) => { e.preventDefault(); setType('income'); openModal(); });
+    quickExpenseBtn?.addEventListener('click', (e) => { e.preventDefault(); setType('expense'); openModal(); });
 
     // Форма
-    addForm.addEventListener('submit', (e) => { e.preventDefault(); saveTransaction(); });
+    addForm?.addEventListener('submit', (e) => { e.preventDefault(); saveTransaction(); });
 
     // Кнопки добавления секций
-    if (addLimitBtn) addLimitBtn.addEventListener('click', addLimitPrompt);
-    if (addGoalBtn) addGoalBtn.addEventListener('click', addGoalPrompt);
-    if (addRecurringBtn) addRecurringBtn.addEventListener('click', addRecurringPrompt);
+    addLimitBtn?.addEventListener('click', addLimitPrompt);
+    addGoalBtn?.addEventListener('click', addGoalPrompt);
+    addRecurringBtn?.addEventListener('click', addRecurringPrompt);
 
     // История: пресеты дат
     document.querySelectorAll('.date-preset').forEach(btn => {
@@ -174,7 +174,7 @@
     });
 
     // История: календарь — открыть модалку
-    if (histCalendarBtn && dateRangeModal) {
+    if (histCalendarBtn && dateRangeModal && drFrom && drTo) {
       histCalendarBtn.addEventListener('click', () => {
         drFrom.value = historyCustomFrom || '';
         drTo.value = historyCustomTo || '';
@@ -183,26 +183,26 @@
     }
 
     // История: модалка календаря — закрыть
-    if (drClose) drClose.addEventListener('click', () => dateRangeModal.classList.remove('open'));
-    if (dateRangeModal) dateRangeModal.addEventListener('click', (e) => {
+    drClose?.addEventListener('click', () => dateRangeModal?.classList.remove('open'));
+    dateRangeModal?.addEventListener('click', (e) => {
       if (e.target === dateRangeModal) dateRangeModal.classList.remove('open');
     });
 
     // История: модалка календаря — очистить
-    if (drClear) drClear.addEventListener('click', () => {
-      drFrom.value = '';
-      drTo.value = '';
+    drClear?.addEventListener('click', () => {
+      if (drFrom) drFrom.value = '';
+      if (drTo) drTo.value = '';
     });
 
     // История: модалка календаря — применить
-    if (drApply) drApply.addEventListener('click', () => {
-      historyCustomFrom = drFrom.value;
-      historyCustomTo = drTo.value;
+    drApply?.addEventListener('click', () => {
+      historyCustomFrom = drFrom?.value || '';
+      historyCustomTo = drTo?.value || '';
       if (historyCustomFrom || historyCustomTo) {
         historyDateMode = 'custom';
         document.querySelectorAll('.date-preset').forEach(b => b.classList.remove('active'));
       }
-      dateRangeModal.classList.remove('open');
+      dateRangeModal?.classList.remove('open');
       renderHistory();
     });
 
