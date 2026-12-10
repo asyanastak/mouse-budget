@@ -22,23 +22,30 @@ window.budgetApp = { deleteTx: null };
   const balanceTotal = document.getElementById('balance-total');
   const balanceIncome = document.getElementById('balance-income');
   const balanceExpense = document.getElementById('balance-expense');
-  const transactionList = document.getElementById('transaction-list');
-  const emptyState = document.getElementById('empty-state');
-  const filterBar = document.getElementById('filter-bar');
 
-  // Новые секции
+  // Навигация вкладок
+  const navHome = document.getElementById('nav-home');
+  const navHistory = document.getElementById('nav-history');
+  const tabHome = document.getElementById('tab-home');
+  const tabHistory = document.getElementById('tab-history');
+
+  // Главная вкладка
   const pieChartCanvas = document.getElementById('pie-chart');
   const pieLegend = document.getElementById('pie-legend');
   const limitsList = document.getElementById('limits-list');
   const goalsList = document.getElementById('goals-list');
   const recurringList = document.getElementById('recurring-list');
-
-  // Кнопки добавления для новых секций
   const addLimitBtn = document.getElementById('add-limit-btn');
   const addGoalBtn = document.getElementById('add-goal-btn');
   const addRecurringBtn = document.getElementById('add-recurring-btn');
 
-  // Модалка добавления операции
+  // История вкладка
+  const historyList = document.getElementById('history-list');
+  const historyEmpty = document.getElementById('history-empty');
+  const historyFilterBar = document.getElementById('history-filter-bar');
+  const historyDateFilter = document.getElementById('history-date-filter');
+
+  // Модалка операции
   const modal = document.getElementById('add-modal');
   const modalClose = document.getElementById('modal-close');
   const modalCancel = document.getElementById('modal-cancel');
@@ -59,7 +66,9 @@ window.budgetApp = { deleteTx: null };
   let categories = [];
   let currentType = 'income';
   let currentFilter = 'all';
-  let isLoading = false;
+  let currentHistoryFilter = 'all';
+  let currentDateFilter = 'month'; // 'week' | 'month' | 'all'
+  let currentTab = 'home';
 
   // Инициализация
   async function init() {
@@ -72,39 +81,47 @@ window.budgetApp = { deleteTx: null };
       location.href = 'index.html';
     });
 
+    // Навигация вкладок
+    navHome.addEventListener('click', (e) => { e.preventDefault(); switchTab('home'); });
+    navHistory.addEventListener('click', (e) => { e.preventDefault(); switchTab('history'); });
+
     // Модалка операции
     modalClose.addEventListener('click', closeModal);
     modalCancel.addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal();
-    });
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
     typeIncomeBtn.addEventListener('click', () => setType('income'));
     typeExpenseBtn.addEventListener('click', () => setType('expense'));
 
-    quickIncomeBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      setType('income');
-      openModal();
-    });
-    quickExpenseBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      setType('expense');
-      openModal();
-    });
+    quickIncomeBtn.addEventListener('click', (e) => { e.preventDefault(); setType('income'); openModal(); });
+    quickExpenseBtn.addEventListener('click', (e) => { e.preventDefault(); setType('expense'); openModal(); });
 
-    addForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      saveTransaction();
-    });
+    addForm.addEventListener('submit', (e) => { e.preventDefault(); saveTransaction(); });
 
     // Кнопки добавления лимитов/целей/повторяющихся
     if (addLimitBtn) addLimitBtn.addEventListener('click', addLimitPrompt);
     if (addGoalBtn) addGoalBtn.addEventListener('click', addGoalPrompt);
     if (addRecurringBtn) addRecurringBtn.addEventListener('click', addRecurringPrompt);
 
+    // Фильтр по дате для истории
+    if (historyDateFilter) {
+      historyDateFilter.addEventListener('change', (e) => {
+        currentDateFilter = e.target.value;
+        renderHistory();
+      });
+    }
+
     await load();
     render();
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    navHome.classList.toggle('active', tab === 'home');
+    navHistory.classList.toggle('active', tab === 'history');
+    tabHome.classList.toggle('hidden', tab !== 'home');
+    tabHistory.classList.toggle('hidden', tab !== 'history');
+    if (tab === 'history') renderHistory();
   }
 
   async function load() {
@@ -184,30 +201,62 @@ window.budgetApp = { deleteTx: null };
     });
   }
 
+  function formatDateTime(iso) {
+    const d = new Date(iso);
+    return d.toLocaleString('ru-RU', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
   function getCategoryColor(categoryName) {
     const cat = categories.find(c => c.name === categoryName);
     return cat ? cat.color : '#CF2E0E';
   }
 
   function buildFilters() {
+    // Фильтры для главной (по категориям)
     const categoriesSet = [...new Set(transactions.map(t => t.category))].sort();
-    filterBar.innerHTML = `
-      <div class="filter-chip ${currentFilter === 'all' ? 'active' : ''}" data-filter="all">Все</div>
-      ${categoriesSet.map(cat => `
-        <div class="filter-chip ${currentFilter === cat ? 'active' : ''}" data-filter="${cat}">${cat}</div>
-      `).join('')}
-    `;
-    filterBar.querySelectorAll('.filter-chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        currentFilter = chip.dataset.filter;
-        render();
+    const filterBar = document.getElementById('filter-bar');
+    if (filterBar) {
+      filterBar.innerHTML = `
+        <div class="filter-chip ${currentFilter === 'all' ? 'active' : ''}" data-filter="all">Все</div>
+        ${categoriesSet.map(cat => `
+          <div class="filter-chip ${currentFilter === cat ? 'active' : ''}" data-filter="${cat}">${cat}</div>
+        `).join('')}
+      `;
+      filterBar.querySelectorAll('.filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          currentFilter = chip.dataset.filter;
+          render();
+        });
       });
-    });
+    }
+
+    // Фильтры для истории (по категориям)
+    const historyFilterBar = document.getElementById('history-filter-bar');
+    if (historyFilterBar) {
+      historyFilterBar.innerHTML = `
+        <div class="filter-chip ${currentHistoryFilter === 'all' ? 'active' : ''}" data-filter="all">Все</div>
+        ${categoriesSet.map(cat => `
+          <div class="filter-chip ${currentHistoryFilter === cat ? 'active' : ''}" data-filter="${cat}">${cat}</div>
+        `).join('')}
+      `;
+      historyFilterBar.querySelectorAll('.filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          currentHistoryFilter = chip.dataset.filter;
+          renderHistory();
+        });
+      });
+    }
   }
 
   function populateCategorySelect() {
     const incomeCats = ['Зарплата', 'Фриланс', 'Подарки', 'Прочее'];
-    const expenseCats = ['Продукты', 'Транспорт', 'Развлечения', 'Здоровье', 'Коммунальные', 'Одежда', 'Прочее'];
+    const expenseCats = ['Продукты', 'Транспорт', 'Развлечения', 'Здоровье', 'Коммунальные', 'Одежда', 'Интернет', 'Бытовая химия', 'Еда вне дома', 'Рассрочка', 'Прочее'];
     
     const cats = (categories && categories.length > 0) 
       ? categories.map(c => c.name)
@@ -255,18 +304,28 @@ window.budgetApp = { deleteTx: null };
     updateDonutChart(totalIncome, totalExpense, totalBalance);
     drawPieChart(monthTx.filter(t => t.type === 'expense'));
 
-    // Секции
+    // Секции главной
     renderLimits(monthTx);
     renderGoals();
     renderRecurring();
 
-    // Список транзакций
+    // Список транзакций на главной (упрощённый)
+    renderHomeTransactions(filtered);
+
+    checkLimitsAlert(monthTx);
+  }
+
+  function renderHomeTransactions(filtered) {
+    const transactionList = document.getElementById('transaction-list');
+    const emptyState = document.getElementById('empty-state');
+    if (!transactionList) return;
+
     transactionList.innerHTML = '';
     if (filtered.length === 0) {
-      emptyState.classList.remove('hidden');
+      emptyState?.classList.remove('hidden');
       transactionList.classList.add('hidden');
     } else {
-      emptyState.classList.add('hidden');
+      emptyState?.classList.add('hidden');
       transactionList.classList.remove('hidden');
 
       const byDate = {};
@@ -280,10 +339,7 @@ window.budgetApp = { deleteTx: null };
       Object.keys(byDate).forEach(dateKey => {
         const dateHeader = document.createElement('div');
         dateHeader.className = 'date-header';
-        dateHeader.innerHTML = `
-          <span>${dateKey}</span>
-          <div class="date-summary"></div>
-        `;
+        dateHeader.innerHTML = `<span>${dateKey}</span>`;
         transactionList.appendChild(dateHeader);
 
         byDate[dateKey].forEach(t => {
@@ -305,15 +361,86 @@ window.budgetApp = { deleteTx: null };
             </div>
             <div style="display:flex; align-items:center; gap:var(--space-2);">
               <div class="transaction-amount ${iconClass}" style="color:${catColor};">${sign}${formatMoney(t.amount)}</div>
-              <button class="btn btn-ghost btn-sm" aria-label="Удалить" onclick="window.budgetApp.deleteTx('${t.id}')">Удалить</button>
+              <button class="btn btn-ghost btn-sm" onclick="window.budgetApp.deleteTx('${t.id}')">Удалить</button>
             </div>
           `;
           transactionList.appendChild(item);
         });
       });
     }
+  }
 
-    checkLimitsAlert(monthTx);
+  function renderHistory() {
+    if (!historyList) return;
+
+    // Фильтрация по дате
+    const now = new Date();
+    let filtered = transactions;
+    if (currentDateFilter === 'week') {
+      const weekAgo = new Date(now);
+      weekAgo.setDate(now.getDate() - 7);
+      filtered = transactions.filter(t => new Date(t.transaction_date || t.date) >= weekAgo);
+    } else if (currentDateFilter === 'month') {
+      filtered = transactions.filter(t => {
+        const d = new Date(t.transaction_date || t.date);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+    }
+    // 'all' — без фильтра
+
+    // Фильтрация по категории
+    if (currentHistoryFilter !== 'all') {
+      filtered = filtered.filter(t => t.category === currentHistoryFilter);
+    }
+
+    historyList.innerHTML = '';
+    if (filtered.length === 0) {
+      historyEmpty?.classList.remove('hidden');
+      historyList.classList.add('hidden');
+    } else {
+      historyEmpty?.classList.add('hidden');
+      historyList.classList.remove('hidden');
+
+      const byDate = {};
+      filtered.forEach(t => {
+        const d = new Date(t.transaction_date || t.date);
+        const key = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+        if (!byDate[key]) byDate[key] = [];
+        byDate[key].push(t);
+      });
+
+      Object.keys(byDate).forEach(dateKey => {
+        const dateHeader = document.createElement('div');
+        dateHeader.className = 'date-header';
+        dateHeader.innerHTML = `<span>${dateKey}</span>`;
+        historyList.appendChild(dateHeader);
+
+        byDate[dateKey].forEach(t => {
+          const item = document.createElement('li');
+          item.className = 'transaction-item';
+          const isIncome = t.type === 'income';
+          const iconClass = isIncome ? 'income' : 'expense';
+          const sign = isIncome ? '+' : '–';
+          const icon = window.budgetStorage.CATEGORY_ICONS[t.category] || '📦';
+          const catColor = getCategoryColor(t.category);
+
+          item.innerHTML = `
+            <div class="transaction-info">
+              <div class="transaction-icon ${iconClass}" style="background:${catColor}; color:#fff;">${icon}</div>
+              <div class="transaction-details">
+                <div class="title">${escapeHtml(t.description)}</div>
+                <div class="subtitle">${t.category} · ${formatDateTime(t.transaction_date || t.date)}</div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:var(--space-2);">
+              <div class="transaction-amount ${iconClass}" style="color:${catColor};">${sign}${formatMoney(t.amount)}</div>
+              <button class="btn btn-ghost btn-sm" onclick="window.budgetApp.deleteTx('${t.id}')">Удалить</button>
+            </div>
+          `;
+          historyList.appendChild(item);
+        });
+      });
+    }
   }
 
   function updateDonutChart(income, expense, balance) {
@@ -330,7 +457,7 @@ window.budgetApp = { deleteTx: null };
     if (donutIncome) donutIncome.style.strokeDashoffset = circumference * (1 - incPct);
     if (donutExpense) donutExpense.style.strokeDashoffset = circumference * (1 - expPct);
     if (donutTotal) donutTotal.textContent = formatMoney(balance);
-    if (donutSub) donutSub.textContent = balance >= 0 ? 'плюс к бюджету' : 'минус к бюджету';
+    if (donutSub) donutSub.textContent = ''; // Убираем надпись "плюс/минус к бюджету"
   }
 
   function drawPieChart(expenseTransactions) {
@@ -563,9 +690,8 @@ window.budgetApp = { deleteTx: null };
     render();
   }
 
-  // ===== ОБРАБОТЧИКИ РЕДАКТИРОВАНИЯ / УДАЛЕНИЯ (пишем в window.budgetApp) =====
+  // ===== ОБРАБОТЧИКИ РЕДАКТИРОВАНИЯ / УДАЛЕНИЯ =====
 
-  // Лимиты
   window.budgetApp.editLimit = async (id, catName, currentAmount) => {
     const newAmount = parseFloat(prompt(`Новый лимит для "${catName}" (₽):`, currentAmount));
     if (!newAmount || newAmount <= 0) return;
@@ -581,7 +707,6 @@ window.budgetApp = { deleteTx: null };
     render();
   };
 
-  // Цели
   window.budgetApp.addToGoal = async (id, current, target) => {
     const add = parseFloat(prompt(`Сколько отложить? (осталось ${formatMoney(target - current)}):`, ''));
     if (!add || add <= 0) return;
@@ -610,7 +735,6 @@ window.budgetApp = { deleteTx: null };
     render();
   };
 
-  // Повторяющиеся
   window.budgetApp.editRecurring = async (id, cat, amount, type, freq, start, end) => {
     const newCat = prompt('Категория:', cat);
     if (!newCat) return;
@@ -643,7 +767,6 @@ window.budgetApp = { deleteTx: null };
     render();
   };
 
-  // Удаление транзакции
   window.budgetApp.deleteTx = async (id) => {
     if (!confirm('Удалить операцию?')) return;
     await window.budgetStorage.deleteTransaction(id);
