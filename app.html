@@ -37,7 +37,6 @@
     .legend-item { display:flex; align-items:center; gap:var(--space-2); font-size:var(--text-sm); }
     .legend-dot { width:10px; height:10px; border-radius:50%; }
 
-    /* Pie chart */
     .pie-wrap { background:var(--color-surface); border-radius:var(--radius-lg); padding:var(--space-4); border:var(--border-width) solid var(--color-line); margin-bottom:var(--space-4); }
     .pie-wrap h3 { font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:var(--space-3); text-transform:uppercase; letter-spacing:0.05em; font-weight:var(--font-weight-medium); }
     .pie-canvas-wrap { display:flex; justify-content:center; margin-bottom:var(--space-3); }
@@ -103,6 +102,12 @@
 
     /* Recurring */
     .recurring-item { background:var(--color-surface); border-radius:var(--radius-md); padding:var(--space-4); border:var(--border-width) solid var(--color-line); margin-bottom:var(--space-3); }
+
+    /* Section header with add button */
+    .section-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-3); }
+    .section-header .section-title { margin-bottom:0; }
+    .btn-icon { background:none; border:none; font-size:20px; color:var(--color-primary); cursor:pointer; padding:var(--space-1); line-height:1; }
+    .btn-icon:hover { color:var(--color-primary-hover); }
 
     .page-content-bottom { padding-bottom: var(--space-10); }
 
@@ -209,20 +214,23 @@
       </div>
 
       <!-- Лимиты -->
-      <div class="section-title mb-4">
-        <span>Лимиты по категориям</span>
+      <div class="section-header mb-4">
+        <span class="section-title">Лимиты по категориям</span>
+        <button class="btn-icon" id="add-limit-btn" aria-label="Добавить лимит">+</button>
       </div>
       <div id="limits-list"></div>
 
       <!-- Цели накоплений -->
-      <div class="section-title mb-4">
-        <span>Цели накоплений</span>
+      <div class="section-header mb-4">
+        <span class="section-title">Цели накоплений</span>
+        <button class="btn-icon" id="add-goal-btn" aria-label="Добавить цель">+</button>
       </div>
       <div id="goals-list"></div>
 
       <!-- Повторяющиеся транзакции -->
-      <div class="section-title mb-4">
-        <span>Повторяющиеся транзакции</span>
+      <div class="section-header mb-4">
+        <span class="section-title">Повторяющиеся транзакции</span>
+        <button class="btn-icon" id="add-recurring-btn" aria-label="Добавить автоплатёж">+</button>
       </div>
       <div id="recurring-list"></div>
     </div>
