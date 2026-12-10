@@ -12,21 +12,29 @@ function getSupabase() {
 // ───────────────────────────────────────────────────────────
 async function getTransactions() {
   const sb = getSupabase();
-  if (!sb) return [];
+  if (!sb) {
+    console.error('Supabase client is null!');
+    return [];
+  }
   const { data, error } = await sb
     .from('transactions')
     .select('*')
     .order('transaction_date', { ascending: false });
   if (error) {
-    console.error('Ошибка загрузки операций:', error);
+    console.error('❌ Ошибка загрузки операций:', error);
     return [];
   }
+  console.log('📥 Loaded transactions:', data?.length || 0, data);
   return data || [];
 }
 
 async function addTransaction(transaction) {
   const sb = getSupabase();
-  if (!sb) return [];
+  if (!sb) {
+    console.error('Supabase client is null!');
+    return [];
+  }
+  console.log('📤 Sending transaction to Supabase:', transaction);
   const { data, error } = await sb
     .from('transactions')
     .insert([{
@@ -39,9 +47,10 @@ async function addTransaction(transaction) {
     }])
     .select();
   if (error) {
-    console.error('Ошибка добавления операции:', error);
+    console.error('❌ Ошибка добавления операции:', error);
     return [];
   }
+  console.log('✅ Supabase response:', data);
   return getTransactions();
 }
 
