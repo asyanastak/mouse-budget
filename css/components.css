@@ -570,3 +570,55 @@ body {
 #pie-chart {
   max-width: 200px;
 }
+
+/* Safe area для iPhone (Dynamic Island / Home Indicator) */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  main { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(var(--space-8) + 88px + env(safe-area-inset-bottom)); }
+  .bottom-nav { padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); }
+}
+
+/* Гарантированный скролл до низа */
+main {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  min-height: calc(100vh - 88px - env(safe-area-inset-top));
+}
+
+/* Bottom nav выше контента */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: var(--border-width) solid var(--color-line);
+  display: flex;
+  justify-content: space-around;
+  padding: var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+}
+
+/* Скрытие вкладок */
+.tab-content.hidden { display: none !important; }
+.tab-content { display: block; }
+
+/* История фильтры */
+.history-filters {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.history-filters select {
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  min-width: 140px;
+}
