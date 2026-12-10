@@ -190,9 +190,19 @@
   }
 
   function populateCategorySelect() {
-    categorySelect.innerHTML = categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
-    if (currentType === 'income') categorySelect.value = 'Зарплата';
-    else categorySelect.value = 'Продукты';
+    const incomeCats = ['Зарплата', 'Фриланс', 'Подарки', 'Прочее'];
+    const expenseCats = ['Продукты', 'Транспорт', 'Развлечения', 'Здоровье', 'Коммунальные', 'Одежда', 'Прочее'];
+    
+    // Берём категории из БД, если есть; иначе — запасные списки
+    const cats = (categories && categories.length > 0) 
+      ? categories.map(c => c.name)
+      : (currentType === 'income' ? incomeCats : expenseCats);
+
+    categorySelect.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    
+    // Значение по умолчанию
+    if (currentType === 'income') categorySelect.value = cats.includes('Зарплата') ? 'Зарплата' : cats[0];
+    else categorySelect.value = cats.includes('Продукты') ? 'Продукты' : cats[0];
   }
 
   function render() {
