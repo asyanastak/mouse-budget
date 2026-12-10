@@ -401,3 +401,75 @@ body {
 .mt-4 { margin-top: var(--space-4); }
 .w-full { width: 100%; }
 .hidden { display: none !important; }
+
+/* Лимиты */
+.limit-item {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-line);
+  margin-bottom: var(--space-3);
+}
+
+.limit-bar {
+  height: 8px;
+  background: #F5DDD2;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.limit-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 0.3s ease;
+}
+
+/* Цели */
+.goal-item {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-line);
+  margin-bottom: var(--space-3);
+}
+
+.goal-bar {
+  height: 8px;
+  background: #F5DDD2;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.goal-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 0.3s ease;
+}
+
+/* Повторяющиеся транзакции */
+.recurring-item {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-line);
+  margin-bottom: var(--space-3);
+}
+
+/* Контейнер круговой диаграммы */
+.pie-wrap {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-line);
+  margin-bottom: var(--space-4);
+}
+
+.pie-canvas-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-3);
+}
+
+#pie-chart {
+  max-width: 200px;
+}
