@@ -309,11 +309,8 @@
   // Форматирование
   // ───────────────────────────────────────────────────────────
   function formatMoney(value) {
-    return value.toLocaleString('ru-RU', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }) + ' ₽';
-  }
+  return Math.round(value).toLocaleString('ru-RU') + ' ₽';
+}
 
   function formatDate(iso) {
     const d = new Date(iso);
