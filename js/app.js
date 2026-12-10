@@ -28,7 +28,12 @@
   const goalsList = document.getElementById('goals-list');
   const recurringList = document.getElementById('recurring-list');
 
-  // Модалка
+  // Кнопки добавления для новых секций
+  const addLimitBtn = document.getElementById('add-limit-btn');
+  const addGoalBtn = document.getElementById('add-goal-btn');
+  const addRecurringBtn = document.getElementById('add-recurring-btn');
+
+  // Модалка добавления операции
   const modal = document.getElementById('add-modal');
   const modalClose = document.getElementById('modal-close');
   const modalCancel = document.getElementById('modal-cancel');
@@ -62,6 +67,7 @@
       location.href = 'index.html';
     });
 
+    // Модалка операции
     modalClose.addEventListener('click', closeModal);
     modalCancel.addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {
@@ -87,6 +93,11 @@
       saveTransaction();
     });
 
+    // Кнопки добавления лимитов/целей/повторяющихся
+    if (addLimitBtn) addLimitBtn.addEventListener('click', addLimitPrompt);
+    if (addGoalBtn) addGoalBtn.addEventListener('click', addGoalPrompt);
+    if (addRecurringBtn) addRecurringBtn.addEventListener('click', addRecurringPrompt);
+
     await load();
     render();
   }
@@ -102,7 +113,7 @@
     currentType = type;
     typeIncomeBtn.classList.toggle('active', type === 'income');
     typeExpenseBtn.classList.toggle('active', type === 'expense');
-    categorySelect.value = type === 'income' ? 'Зарплата' : 'Продукты';
+    populateCategorySelect();
     modalTitle.textContent = type === 'income' ? 'Новый доход' : 'Новый расход';
     amountInput.focus();
   }
@@ -170,7 +181,7 @@
 
   function getCategoryColor(categoryName) {
     const cat = categories.find(c => c.name === categoryName);
-    return cat ? cat.color : '#CC4520';
+    return cat ? cat.color : '#CF2E0E';
   }
 
   function buildFilters() {
@@ -193,14 +204,12 @@
     const incomeCats = ['Зарплата', 'Фриланс', 'Подарки', 'Прочее'];
     const expenseCats = ['Продукты', 'Транспорт', 'Развлечения', 'Здоровье', 'Коммунальные', 'Одежда', 'Прочее'];
     
-    // Берём категории из БД, если есть; иначе — запасные списки
     const cats = (categories && categories.length > 0) 
       ? categories.map(c => c.name)
       : (currentType === 'income' ? incomeCats : expenseCats);
 
     categorySelect.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
     
-    // Значение по умолчанию
     if (currentType === 'income') categorySelect.value = cats.includes('Зарплата') ? 'Зарплата' : cats[0];
     else categorySelect.value = cats.includes('Продукты') ? 'Продукты' : cats[0];
   }
@@ -237,16 +246,13 @@
     if (statTotalIncome) statTotalIncome.textContent = formatMoney(allIncome);
     if (statTotalExpense) statTotalExpense.textContent = formatMoney(allExpense);
 
-    // Диаграмма по категориям (только расходы за месяц)
+    // Диаграммы
+    updateDonutChart(totalIncome, totalExpense, totalBalance);
     drawPieChart(monthTx.filter(t => t.type === 'expense'));
 
-    // Лимиты
+    // Секции
     renderLimits(monthTx);
-
-    // Цели
     renderGoals();
-
-    // Повторяющиеся
     renderRecurring();
 
     // Список транзакций
@@ -302,8 +308,24 @@
       });
     }
 
-    // Проверка лимитов (알ерт при 80%)
     checkLimitsAlert(monthTx);
+  }
+
+  function updateDonutChart(income, expense, balance) {
+    const circumference = 283;
+    const total = income + expense || 1;
+    const incPct = income / total;
+    const expPct = expense / total;
+
+    const donutIncome = document.getElementById('donut-income');
+    const donutExpense = document.getElementById('donut-expense');
+    const donutTotal = document.getElementById('donut-total');
+    const donutSub = document.getElementById('donut-sub');
+
+    if (donutIncome) donutIncome.style.strokeDashoffset = circumference * (1 - incPct);
+    if (donutExpense) donutExpense.style.strokeDashoffset = circumference * (1 - expPct);
+    if (donutTotal) donutTotal.textContent = formatMoney(balance);
+    if (donutSub) donutSub.textContent = balance >= 0 ? 'плюс к бюджету' : 'минус к бюджету';
   }
 
   function drawPieChart(expenseTransactions) {
@@ -474,6 +496,50 @@
       `;
       recurringList.appendChild(item);
     });
+  }
+
+  // ===== ПРОМПТ-МОДАЛКИ ДЛЯ ДОБАВЛЕНИЯ =====
+
+  async function addLimitPrompt() {
+    const catName = prompt('Категория (точно как в списке):', 'Продукты');
+    if (!catName) return;
+    const amount = parseFloat(prompt('Лимит на месяц (₽):', '20000'));
+    if (!amount || amount <= 0) return;
+    
+    await window.budgetStorage.addBudgetLimit(catName, amount, new Date().getMonth() + 1, userId);
+    showToast('Лимит добавлен');
+    render();
+  }
+
+  async function addGoalPrompt() {
+    const name = prompt('Название цели:', 'Отпуск');
+    if (!name) return;
+    const target = parseFloat(prompt('Целевая сумма (₽):', '50000'));
+    if (!target || target <= 0) return;
+    const dateStr = prompt('Целевая дата (ГГГГ-ММ-ДД) или пусто:', '');
+    const targetDate = dateStr ? dateStr : null;
+    
+    await window.budgetStorage.addSavingsGoal(name, target, targetDate, userId);
+    showToast('Цель добавлена');
+    render();
+  }
+
+  async function addRecurringPrompt() {
+    const catName = prompt('Категория:', 'Зарплата');
+    if (!catName) return;
+    const amount = parseFloat(prompt('Сумма (₽):', '50000'));
+    if (!amount || amount <= 0) return;
+    const type = prompt('Тип: income (доход) или expense (расход):', 'income');
+    if (!['income', 'expense'].includes(type)) return;
+    const freq = prompt('Частота: weekly / monthly / yearly:', 'monthly');
+    if (!['weekly', 'monthly', 'yearly'].includes(freq)) return;
+    const start = prompt('Дата начала (ГГГГ-ММ-ДД):', new Date().toISOString().split('T')[0]);
+    if (!start) return;
+    const end = prompt('Дата окончания (ГГГГ-ММ-ДД) или пусто:', '') || null;
+    
+    await window.budgetStorage.addRecurringTransaction(catName, amount, type, freq, start, end, userId);
+    showToast('Повторяющаяся транзакция добавлена');
+    render();
   }
 
   function escapeHtml(text) {
