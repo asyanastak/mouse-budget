@@ -10,18 +10,11 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/components.css">
   <style>
-    /* Donut chart SVG */
-    #donut-chart { width: 120px; height: 120px; }
-    #donut-chart circle { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.8s ease; }
-    #donut-bg { stroke: var(--color-divider); }
-    #donut-income { stroke: var(--color-success); stroke-dasharray: 283; stroke-dashoffset: 283; }
-    #donut-expense { stroke: var(--color-danger); stroke-dasharray: 283; stroke-dashoffset: 283; }
-
-    /* Pie chart canvas */
-    #pie-chart { width: 100%; max-width: 200px; height: 200px; display: block; margin: 0 auto; }
+    /* Pie/Donut chart canvas */
+    #pie-chart { width: 100%; max-width: 280px; height: 280px; display: block; margin: 0 auto; }
 
     /* Legend */
-    .legend-item { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+    .legend-item { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); margin-bottom: var(--space-1); }
     .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 
     /* Tab bar glass style */
@@ -251,7 +244,7 @@
     }
     .btn-glass:hover { background: var(--glass-bg-strong); }
 
-    /* Filter chips */
+    /* Filter chips (для главной) */
     .filter-bar { display: flex; gap: var(--space-2); overflow-x: auto; padding: var(--space-1) var(--space-1) var(--space-2); scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
     .filter-chip {
       padding: var(--space-2) var(--space-3);
@@ -292,24 +285,82 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* History date presets */
-    .date-presets { display: flex; gap: var(--space-1); flex-wrap: wrap; }
-    .date-preset { padding: var(--space-2) var(--space-3); }
+    /* === History filters: two dropdown buttons === */
+    .history-filters {
+      display: flex;
+      gap: var(--space-2);
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: var(--space-3);
+    }
+    .filter-dropdown {
+      position: relative;
+      flex: 1;
+      min-width: 140px;
+    }
+    .filter-dropdown-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      background: var(--color-surface-2);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--color-text);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-dropdown-btn:hover { background: var(--color-surface-3); border-color: var(--color-primary); }
+    .filter-dropdown-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .filter-dropdown-menu {
+      position: absolute;
+      top: calc(100% + var(--space-1));
+      left: 0;
+      right: 0;
+      background: var(--color-surface);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      padding: var(--space-2);
+      z-index: 50;
+      display: none;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .filter-dropdown.open .filter-dropdown-menu { display: block; }
+    .filter-dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      width: 100%;
+      padding: var(--space-2) var(--space-3);
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: var(--text-sm);
+      color: var(--color-text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s;
+    }
+    .filter-dropdown-item:hover { background: var(--color-surface-2); }
+    .filter-dropdown-item.active { background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
+    .filter-dropdown-item .icon { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; }
 
-    /* History filters two rows */
-    .history-filters { width: 100%; }
-    .history-filters .filter-bar { flex: 1; min-width: 0; }
-    .history-filters .date-picker-group { width: 100%; }
-    .history-filters .date-presets { flex: 1; min-width: 0; }
-    .history-filters .custom-date-range { flex: 1; min-width: 0; justify-content: flex-end; }
+    /* Date picker inside dropdown */
+    .filter-dropdown-menu .date-inputs { display: flex; flex-direction: column; gap: var(--space-2); }
+    .filter-dropdown-menu .date-row { display: flex; gap: var(--space-2); align-items: center; }
+    .filter-dropdown-menu .date-row label { font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap; }
+    .filter-dropdown-menu .date-row input { flex: 1; padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
+    .filter-dropdown-menu .dropdown-actions { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 
     @media (max-width: 380px) {
-      .history-filters .date-presets { order: 1; width: 100%; justify-content: center; }
-      .history-filters .custom-date-range { order: 2; width: 100%; justify-content: center; }
+      .filter-dropdown { min-width: 0; flex: 1 1 45%; }
     }
-
-    /* Date range modal */
-    #date-range-modal .modal-content { max-width: 340px; }
   </style>
 </head>
 <body>
@@ -343,24 +394,11 @@
           </div>
         </div>
 
-        <!-- Круговые диаграммы -->
-        <div class="charts-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-top: var(--space-4);">
-          <div class="chart-wrap glass" style="padding: var(--space-4); text-align: center;">
-            <div id="donut-chart">
-              <svg viewBox="0 0 120 120">
-                <circle id="donut-bg" cx="60" cy="60" r="45"></circle>
-                <circle id="donut-income" cx="60" cy="60" r="45"></circle>
-                <circle id="donut-expense" cx="60" cy="60" r="45"></circle>
-              </svg>
-              <div id="donut-total" style="margin-top: var(--space-2); font-weight: 700; font-size: var(--text-xl);">0 ₽</div>
-              <div style="font-size: var(--text-xs); color: var(--color-text-muted); margin-top: var(--space-1);">Баланс</div>
-            </div>
-          </div>
-          <div class="chart-wrap glass" style="padding: var(--space-4);">
-            <div style="font-weight: 600; margin-bottom: var(--space-3);">Расходы по категориям</div>
-            <canvas id="pie-chart" aria-label="Круговая диаграмма расходов по категориям"></canvas>
-            <div id="pie-legend" style="margin-top: var(--space-3);"></div>
-          </div>
+        <!-- Одна диаграмма: расходы по категориям (donut) -->
+        <div class="chart-wrap glass" style="padding: var(--space-4); margin-top: var(--space-4);">
+          <div style="font-weight: 600; margin-bottom: var(--space-3); text-align: center;">Расходы по категориям</div>
+          <canvas id="pie-chart" aria-label="Круговая диаграмма расходов по категориям"></canvas>
+          <div id="pie-legend" style="margin-top: var(--space-3);"></div>
         </div>
 
         <!-- Быстрые действия -->
@@ -393,20 +431,6 @@
           <button class="btn btn-sm btn-outline" id="add-recurring-btn">+ Автоплатёж</button>
         </div>
         <div id="recurring-list"></div>
-
-        <!-- История операций на главной (последние) -->
-        <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-5); margin-bottom: var(--space-3);">
-          <h2 class="section-title">Последние операции</h2>
-        </div>
-
-        <!-- Фильтр категорий на главной -->
-        <div class="filter-bar" id="filter-bar" role="tablist" aria-label="Фильтр по категориям"></div>
-
-        <ul class="transaction-list" id="transaction-list" role="list"></ul>
-        <div id="empty-state" class="empty-state hidden">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-          <p>Операций пока нет</p>
-        </div>
       </div>
 
       <!-- ВКЛАДКА: ИСТОРИЯ -->
@@ -432,25 +456,50 @@
           </div>
         </div>
 
-        <!-- Фильтры истории: категории (верхний ряд) + даты (нижний ряд) -->
-        <div class="history-filters" style="display: flex; flex-direction: column; gap: var(--space-3);">
-          <!-- Ряд 1: чипы категорий -->
-          <div class="filter-bar" id="history-filter-bar" role="tablist" aria-label="Фильтр по категориям" style="overflow-x: auto; padding-bottom: var(--space-1);"></div>
-
-          <!-- Ряд 2: пресеты дат + кнопка календаря -->
-          <div class="date-picker-group" style="display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: space-between;">
-            <!-- Быстрые пресеты -->
-            <div class="date-presets" style="display: flex; gap: var(--space-1); flex-wrap: wrap;" role="group" aria-label="Быстрые периоды">
-              <button type="button" class="btn btn-sm btn-outline date-preset active" data-preset="today" style="min-width: auto; padding: var(--space-2) var(--space-3);">Сегодня</button>
-              <button type="button" class="btn btn-sm btn-outline date-preset" data-preset="week" style="min-width: auto; padding: var(--space-2) var(--space-3);">Неделя</button>
-              <button type="button" class="btn btn-sm btn-outline date-preset" data-preset="month" style="min-width: auto; padding: var(--space-2) var(--space-3);">Месяц</button>
-              <button type="button" class="btn btn-sm btn-outline date-preset" data-preset="all" style="min-width: auto; padding: var(--space-2) var(--space-3);">Все</button>
-            </div>
-
-            <!-- Кнопка календаря (открывает модалку диапазона) -->
-            <button type="button" class="btn-glass" id="hist-calendar-btn" aria-label="Выбрать период" style="margin-left: auto;">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="20" height="20" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        <!-- Фильтры истории: два дропдауна -->
+        <div class="history-filters">
+          <!-- Категория -->
+          <div class="filter-dropdown" id="hist-filter-category">
+            <button type="button" class="filter-dropdown-btn" aria-haspopup="listbox" aria-expanded="false">
+              <span id="hist-cat-label">Все категории</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
+            <div class="filter-dropdown-menu" role="listbox" aria-label="Выбрать категорию">
+              <button type="button" class="filter-dropdown-item active" data-cat="all" role="option" aria-selected="true">
+                <span class="icon">✦</span> Все категории
+              </button>
+              <!-- Категории заполнятся JS -->
+            </div>
+          </div>
+
+          <!-- Дата -->
+          <div class="filter-dropdown" id="hist-filter-date">
+            <button type="button" class="filter-dropdown-btn" aria-haspopup="dialog" aria-expanded="false">
+              <span id="hist-date-label">Месяц</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            </button>
+            <div class="filter-dropdown-menu" style="min-width: 260px;">
+              <div class="date-inputs">
+                <div style="display: flex; gap: var(--space-1); margin-bottom: var(--space-2);" role="group" aria-label="Быстрые периоды">
+                  <button type="button" class="btn btn-sm btn-outline hist-date-preset active" data-preset="today" style="flex:1;">Сегодня</button>
+                  <button type="button" class="btn btn-sm btn-outline hist-date-preset" data-preset="week" style="flex:1;">Неделя</button>
+                  <button type="button" class="btn btn-sm btn-outline hist-date-preset" data-preset="month" style="flex:1;">Месяц</button>
+                  <button type="button" class="btn btn-sm btn-outline hist-date-preset" data-preset="all" style="flex:1;">Все</button>
+                </div>
+                <div class="date-row">
+                  <label for="hist-dr-from">С</label>
+                  <input type="date" id="hist-dr-from" class="input">
+                </div>
+                <div class="date-row">
+                  <label for="hist-dr-to">По</label>
+                  <input type="date" id="hist-dr-to" class="input">
+                </div>
+              </div>
+              <div class="dropdown-actions">
+                <button type="button" class="btn btn-outline btn-full" id="hist-dr-clear">Очистить</button>
+                <button type="button" class="btn btn-primary btn-full" id="hist-dr-apply">Применить</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -463,7 +512,7 @@
     </main>
   </div>
 
-  <!-- Стеклянный таб-бар (iOS Tab Bar) -->
+  <!-- Стеклянный таб-бар -->
   <nav class="tab-bar" role="tablist" aria-label="Основная навигация">
     <a href="#" class="tab-item active" id="nav-home" role="tab" aria-selected="true" aria-controls="tab-home" data-tab="home">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="12" x2="21" y2="12"></line></svg>
@@ -475,7 +524,7 @@
     </a>
   </nav>
 
-  <!-- Модальное окно добавления операции -->
+  <!-- Модалка добавления операции -->
   <div class="modal" id="add-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-content">
       <div class="modal-close">
@@ -524,30 +573,6 @@
           <button type="submit" class="btn btn-primary btn-full" id="modal-save">Сохранить</button>
         </div>
       </form>
-    </div>
-  </div>
-
-  <!-- Модалка выбора периода -->
-  <div class="modal" id="date-range-modal" role="dialog" aria-modal="true" aria-labelledby="date-range-title">
-    <div class="modal-content" style="max-width: 340px;">
-      <div class="modal-close">
-        <button class="close-btn" id="date-range-close" aria-label="Закрыть">×</button>
-      </div>
-      <h3 id="date-range-title" style="font-size:var(--text-lg); font-weight:var(--font-weight-heading); margin-bottom:var(--space-4);">Выбрать период</h3>
-      <div style="display: flex; flex-direction: column; gap: var(--space-3);">
-        <div>
-          <label for="dr-from" style="font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:var(--space-1);">С</label>
-          <input type="date" id="dr-from" class="input">
-        </div>
-        <div>
-          <label for="dr-to" style="font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:var(--space-1);">По</label>
-          <input type="date" id="dr-to" class="input">
-        </div>
-        <div style="display: flex; gap: var(--space-2); margin-top: var(--space-2);">
-          <button type="button" class="btn btn-outline btn-full" id="dr-clear">Очистить</button>
-          <button type="button" class="btn btn-primary btn-full" id="dr-apply">Применить</button>
-        </div>
-      </div>
     </div>
   </div>
 
