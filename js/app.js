@@ -12,7 +12,26 @@
     location.href = 'index.html';
     return;
   }
+// ───────────────────────────────────────────────────────────
+// Инициализация Supabase клиента
+// ───────────────────────────────────────────────────────────
+(function initSupabaseClient() {
+  const url = typeof VITE_SUPABASE_URL !== 'undefined' ? VITE_SUPABASE_URL : '';
+  const anonKey = typeof VITE_SUPABASE_ANON_KEY !== 'undefined' ? VITE_SUPABASE_ANON_KEY : '';
 
+  if (!url || !anonKey || url.includes('your-project-id')) {
+    console.warn('⚠️ Supabase не настроен: проверьте js/config.js');
+    return;
+  }
+
+  if (window.supabase && window.supabase.createClient) {
+    window.supabaseClient = window.supabase.createClient(url, anonKey);
+    console.log('✅ Supabase client initialized');
+  } else {
+    console.error('❌ Supabase SDK не загружен');
+  }
+})();
+  
   // ───────────────────────────────────────────────────────────
   // DOM элементы
   // ───────────────────────────────────────────────────────────
