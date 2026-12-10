@@ -1,5 +1,6 @@
 // ============================================================
 // Основное приложение Мышиного бюджета (с Supabase)
+// Полная версия с редактированием лимитов, целей, повторяющихся
 // ============================================================
 
 (function () {
@@ -417,6 +418,10 @@
             <span>${formatMoney(limit.limit_amount)}</span>
           </div>
           ${over80 ? '<div style="font-size:var(--text-xs); color:#C2290B; margin-top:var(--space-1);">⚠️ Лимит почти исчерпан!</div>' : ''}
+          <div style="display:flex; gap:var(--space-2); margin-top:var(--space-3);">
+            <button class="btn btn-sm btn-outline" onclick="window.budgetApp.editLimit('${limit.id}', '${limit.category_name}', ${limit.limit_amount})">✏️ Изменить</button>
+            <button class="btn btn-sm btn-ghost" onclick="window.budgetApp.deleteLimit('${limit.id}')">🗑 Удалить</button>
+          </div>
         `;
         limitsList.appendChild(item);
       });
@@ -448,7 +453,10 @@
     }
 
     goals.forEach(goal => {
-      const pct = Math.min((Number(goal.current_amount) / Number(goal.target_amount)) * 100, 100) || 0;
+      const current = Number(goal.current_amount) || 0;
+      const target = Number(goal.target_amount);
+      const pct = Math.min((current / target) * 100, 100) || 0;
+      const remaining = target - current;
 
       const item = document.createElement('div');
       item.className = 'goal-item';
@@ -461,8 +469,13 @@
           <div class="goal-bar-fill" style="width:${pct}%; background:#CF2E0E;"></div>
         </div>
         <div style="font-size:var(--text-xs); display:flex; justify-content:space-between; margin-top:var(--space-1);">
-          <span>${formatMoney(goal.current_amount)}</span>
-          <span>${formatMoney(goal.target_amount)}</span>
+          <span>${formatMoney(current)} / ${formatMoney(target)}</span>
+          <span style="color:${remaining > 0 ? '#C2290B' : '#10B981'};">${remaining > 0 ? 'осталось ' + formatMoney(remaining) : 'цель достигнута ✅'}</span>
+        </div>
+        <div style="display:flex; gap:var(--space-2); margin-top:var(--space-3);">
+          <button class="btn btn-sm btn-primary" onclick="window.budgetApp.addToGoal('${goal.id}', ${current}, ${target})">💰 Отложить</button>
+          <button class="btn btn-sm btn-outline" onclick="window.budgetApp.editGoal('${goal.id}', '${escapeHtml(goal.name)}', ${target}, '${goal.target_date || ''}')">✏️ Изменить</button>
+          <button class="btn btn-sm btn-ghost" onclick="window.budgetApp.deleteGoal('${goal.id}')">🗑 Удалить</button>
         </div>
       `;
       goalsList.appendChild(item);
@@ -490,8 +503,12 @@
           </div>
           <div style="text-align:right;">
             <div style="font-weight:bold; color:${r.type === 'income' ? '#2B6CB0' : '#C2290B'}">${formatMoney(r.amount)}</div>
-            <div style="font-size:var(--text-xs); color:var(--color-text-muted);">${r.start_date}</div>
+            <div style="font-size:var(--text-xs); color:var(--color-text-muted);">${r.start_date}${r.end_date ? ' → ' + r.end_date : ''}</div>
           </div>
+        </div>
+        <div style="display:flex; gap:var(--space-2); margin-top:var(--space-3);">
+          <button class="btn btn-sm btn-outline" onclick="window.budgetApp.editRecurring('${r.id}', '${r.category}', ${r.amount}, '${r.type}', '${r.frequency}', '${r.start_date}', '${r.end_date || ''}')">✏️ Изменить</button>
+          <button class="btn btn-sm btn-ghost" onclick="window.budgetApp.deleteRecurring('${r.id}')">🗑 Удалить</button>
         </div>
       `;
       recurringList.appendChild(item);
@@ -541,6 +558,86 @@
     showToast('Повторяющаяся транзакция добавлена');
     render();
   }
+
+  // ===== ОБРАБОТЧИКИ РЕДАКТИРОВАНИЯ / УДАЛЕНИЯ =====
+
+  // Лимиты
+  window.budgetApp.editLimit = async (id, catName, currentAmount) => {
+    const newAmount = parseFloat(prompt(`Новый лимит для "${catName}" (₽):`, currentAmount));
+    if (!newAmount || newAmount <= 0) return;
+    await window.budgetStorage.updateBudgetLimit(id, newAmount, userId);
+    showToast('Лимит обновлён');
+    render();
+  };
+
+  window.budgetApp.deleteLimit = async (id) => {
+    if (!confirm('Удалить этот лимит?')) return;
+    await window.budgetStorage.deleteBudgetLimit(id, userId);
+    showToast('Лимит удалён');
+    render();
+  };
+
+  // Цели
+  window.budgetApp.addToGoal = async (id, current, target) => {
+    const add = parseFloat(prompt(`Сколько отложить? (осталось ${formatMoney(target - current)}):`, ''));
+    if (!add || add <= 0) return;
+    const newCurrent = current + add;
+    await window.budgetStorage.updateSavingsGoal(id, newCurrent, userId);
+    showToast(`Отложено ${formatMoney(add)}`);
+    render();
+  };
+
+  window.budgetApp.editGoal = async (id, name, target, targetDate) => {
+    const newName = prompt('Название цели:', name);
+    if (!newName) return;
+    const newTarget = parseFloat(prompt('Целевая сумма (₽):', target));
+    if (!newTarget || newTarget <= 0) return;
+    const newDate = prompt('Целевая дата (ГГГГ-ММ-ДД) или пусто:', targetDate) || null;
+    await window.budgetStorage.deleteSavingsGoal(id, userId);
+    await window.budgetStorage.addSavingsGoal(newName, newTarget, newDate, userId);
+    showToast('Цель обновлена');
+    render();
+  };
+
+  window.budgetApp.deleteGoal = async (id) => {
+    if (!confirm('Удалить эту цель?')) return;
+    await window.budgetStorage.deleteSavingsGoal(id, userId);
+    showToast('Цель удалена');
+    render();
+  };
+
+  // Повторяющиеся
+  window.budgetApp.editRecurring = async (id, cat, amount, type, freq, start, end) => {
+    const newCat = prompt('Категория:', cat);
+    if (!newCat) return;
+    const newAmount = parseFloat(prompt('Сумма (₽):', amount));
+    if (!newAmount || newAmount <= 0) return;
+    const newType = prompt('Тип (income/expense):', type);
+    if (!['income', 'expense'].includes(newType)) return;
+    const newFreq = prompt('Частота (weekly/monthly/yearly):', freq);
+    if (!['weekly', 'monthly', 'yearly'].includes(newFreq)) return;
+    const newStart = prompt('Дата начала (ГГГГ-ММ-ДД):', start);
+    if (!newStart) return;
+    const newEnd = prompt('Дата окончания (ГГГГ-ММ-ДД) или пусто:', end) || null;
+
+    await window.budgetStorage.updateRecurringTransaction(id, {
+      category: newCat,
+      amount: newAmount,
+      type: newType,
+      frequency: newFreq,
+      start_date: newStart,
+      end_date: newEnd
+    }, userId);
+    showToast('Автоплатёж обновлён');
+    render();
+  };
+
+  window.budgetApp.deleteRecurring = async (id) => {
+    if (!confirm('Удалить этот автоплатёж?')) return;
+    await window.budgetStorage.deleteRecurringTransaction(id, userId);
+    showToast('Автоплатёж удалён');
+    render();
+  };
 
   function escapeHtml(text) {
     if (!text) return '';
