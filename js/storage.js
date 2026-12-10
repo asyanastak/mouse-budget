@@ -112,36 +112,35 @@ async function addCategory(name, color) {
 }
 
 // ───────────────────────────────────────────────────────────
-// Лимиты
+// Лимиты (без user_id)
 // ───────────────────────────────────────────────────────────
-async function getBudgetLimits(userId) {
+async function getBudgetLimits() {
   const sb = getSupabase();
   if (!sb) return [];
   const { data, error } = await sb
     .from('budget_limits')
-    .select('*')
-    .eq('user_id', userId);
+    .select('*');
   if (error) {
-    console.error('Ошибка загрузки лимитов:', error);
+    console.error('❌ Ошибка загрузки лимитов:', error);
     return [];
   }
   return data || [];
 }
 
-async function addBudgetLimit(categoryName, limitAmount, periodMonth, userId) {
+async function addBudgetLimit(categoryName, limitAmount, periodMonth) {
   const sb = getSupabase();
   if (!sb) return [];
   const { error } = await sb
     .from('budget_limits')
-    .insert([{ category_name: categoryName, limit_amount: limitAmount, period_month: periodMonth, user_id: userId }]);
+    .insert([{ category_name: categoryName, limit_amount: limitAmount, period_month: periodMonth }]);
   if (error) {
-    console.error('Ошибка добавления лимита:', error);
+    console.error('❌ Ошибка добавления лимита:', error);
     return [];
   }
-  return getBudgetLimits(userId);
+  return getBudgetLimits();
 }
 
-async function updateBudgetLimit(id, limitAmount, userId) {
+async function updateBudgetLimit(id, limitAmount) {
   const sb = getSupabase();
   if (!sb) return [];
   const { error } = await sb
@@ -149,54 +148,53 @@ async function updateBudgetLimit(id, limitAmount, userId) {
     .update({ limit_amount: limitAmount })
     .match({ id });
   if (error) {
-    console.error('Ошибка обновления лимита:', error);
+    console.error('❌ Ошибка обновления лимита:', error);
     return [];
   }
-  return getBudgetLimits(userId);
+  return getBudgetLimits();
 }
 
-async function deleteBudgetLimit(id, userId) {
+async function deleteBudgetLimit(id) {
   const sb = getSupabase();
   if (!sb) return [];
   const { error } = await sb.from('budget_limits').delete().match({ id });
   if (error) {
-    console.error('Ошибка удаления лимита:', error);
+    console.error('❌ Ошибка удаления лимита:', error);
     return [];
   }
-  return getBudgetLimits(userId);
+  return getBudgetLimits();
 }
 
 // ───────────────────────────────────────────────────────────
-// Цели накоплений
+// Цели накоплений (без user_id)
 // ───────────────────────────────────────────────────────────
-async function getSavingsGoals(userId) {
+async function getSavingsGoals() {
   const sb = getSupabase();
   if (!sb) return [];
   const { data, error } = await sb
     .from('savings_goals')
-    .select('*')
-    .eq('user_id', userId);
+    .select('*');
   if (error) {
-    console.error('Ошибка загрузки целей:', error);
+    console.error('❌ Ошибка загрузки целей:', error);
     return [];
   }
   return data || [];
 }
 
-async function addSavingsGoal(name, targetAmount, targetDate, userId) {
+async function addSavingsGoal(name, targetAmount, targetDate) {
   const sb = getSupabase();
   if (!sb) return [];
   const { error } = await sb
     .from('savings_goals')
-    .insert([{ name, target_amount: targetAmount, current_amount: 0, target_date: targetDate, user_id: userId }]);
+    .insert([{ name, target_amount: targetAmount, current_amount: 0, target_date: targetDate }]);
   if (error) {
-    console.error('Ошибка добавления цели:', error);
+    console.error('❌ Ошибка добавления цели:', error);
     return [];
   }
-  return getSavingsGoals(userId);
+  return getSavingsGoals();
 }
 
-async function updateSavingsGoal(id, currentAmount, userId) {
+async function updateSavingsGoal(id, currentAmount) {
   const sb = getSupabase();
   if (!sb) return [];
   const { error } = await sb
@@ -204,55 +202,54 @@ async function updateSavingsGoal(id, currentAmount, userId) {
     .update({ current_amount: currentAmount })
     .match({ id });
   if (error) {
-    console.error('Ошибка обновления цели:', error);
+    console.error('❌ Ошибка обновления цели:', error);
     return [];
   }
-  return getSavingsGoals(userId);
+  return getSavingsGoals();
 }
 
-async function deleteSavingsGoal(id, userId) {
+async function deleteSavingsGoal(id) {
   const sb = getSupabase();
   if (!sb) return [];
   const { error } = await sb.from('savings_goals').delete().match({ id });
   if (error) {
-    console.error('Ошибка удаления цели:', error);
+    console.error('❌ Ошибка удаления цели:', error);
     return [];
   }
-  return getSavingsGoals(userId);
+  return getSavingsGoals();
 }
 
 // ───────────────────────────────────────────────────────────
-// Повторяющиеся транзакции
+// Повторяющиеся транзакции (без user_id)
 // ───────────────────────────────────────────────────────────
-async function getRecurringTransactions(userId) {
+async function getRecurringTransactions() {
   const sb = getSupabase();
   if (!sb) return [];
   const { data, error } = await sb
     .from('recurring_transactions')
     .select('*')
-    .eq('user_id', userId)
     .order('created_at', { ascending: false });
   if (error) {
-    console.error('Ошибка загрузки повторяющихся:', error);
+    console.error('❌ Ошибка загрузки повторяющихся:', error);
     return [];
   }
   return data || [];
 }
 
-async function addRecurringTransaction(category, amount, type, frequency, startDate, endDate, userId) {
+async function addRecurringTransaction(category, amount, type, frequency, startDate, endDate) {
   const sb = getSupabase();
   if (!sb) return [];
   const { error } = await sb
     .from('recurring_transactions')
-    .insert([{ category, amount, type, frequency, start_date: startDate, end_date: endDate, user_id: userId }]);
+    .insert([{ category, amount, type, frequency, start_date: startDate, end_date: endDate }]);
   if (error) {
-    console.error('Ошибка добавления повторяющейся:', error);
+    console.error('❌ Ошибка добавления повторяющейся:', error);
     return [];
   }
-  return getRecurringTransactions(userId);
+  return getRecurringTransactions();
 }
 
-async function updateRecurringTransaction(id, updates, userId) {
+async function updateRecurringTransaction(id, updates) {
   const sb = getSupabase();
   if (!sb) return [];
   const { error } = await sb
@@ -260,21 +257,21 @@ async function updateRecurringTransaction(id, updates, userId) {
     .update(updates)
     .match({ id });
   if (error) {
-    console.error('Ошибка обновления повторяющейся:', error);
+    console.error('❌ Ошибка обновления повторяющейся:', error);
     return [];
   }
-  return getRecurringTransactions(userId);
+  return getRecurringTransactions();
 }
 
-async function deleteRecurringTransaction(id, userId) {
+async function deleteRecurringTransaction(id) {
   const sb = getSupabase();
   if (!sb) return [];
   const { error } = await sb.from('recurring_transactions').delete().match({ id });
   if (error) {
-    console.error('Ошибка удаления повторяющейся:', error);
+    console.error('❌ Ошибка удаления повторяющейся:', error);
     return [];
   }
-  return getRecurringTransactions(userId);
+  return getRecurringTransactions();
 }
 
 // ───────────────────────────────────────────────────────────
