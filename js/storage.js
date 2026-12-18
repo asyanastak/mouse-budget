@@ -1,6 +1,5 @@
 // ============================================================
 // Хранение данных — Supabase (общая база для вас и мужа)
-// Транзакции — по user_id, лимиты/цели/автоплатежи — общие (без user_id)
 // ============================================================
 
 function getSupabase() {
@@ -8,27 +7,24 @@ function getSupabase() {
 }
 
 // ───────────────────────────────────────────────────────────
-// Транзакции (с user_id)
+// Транзакции (с user_id = Telegram ID)
 // ───────────────────────────────────────────────────────────
 async function getTransactions() {
   const sb = getSupabase();
   if (!sb) { console.error('Supabase client is null!'); return []; }
   const { data, error } = await sb.from('transactions').select('*').order('transaction_date', { ascending: false });
   if (error) { console.error('❌ Ошибка загрузки операций:', error); return []; }
-  console.log('📥 Loaded transactions:', data?.length || 0, data);
   return data || [];
 }
 
 async function addTransaction(transaction) {
   const sb = getSupabase();
   if (!sb) { console.error('Supabase client is null!'); return []; }
-  console.log('📤 Sending transaction to Supabase:', transaction);
   const { data, error } = await sb.from('transactions').insert([{
     user_id: transaction.userId, type: transaction.type, amount: transaction.amount,
     category: transaction.category, description: transaction.description, transaction_date: transaction.date
   }]).select();
   if (error) { console.error('❌ Ошибка добавления операции:', error); return []; }
-  console.log('✅ Supabase response:', data);
   return getTransactions();
 }
 
@@ -37,13 +33,6 @@ async function deleteTransaction(id) {
   const { error } = await sb.from('transactions').delete().match({ id });
   if (error) { console.error('Ошибка удаления операции:', error); return []; }
   return getTransactions();
-}
-
-async function clearTransactions() {
-  const sb = getSupabase(); if (!sb) return;
-  const userId = localStorage.getItem('budget_user_id');
-  const { error } = await sb.from('transactions').delete().eq('user_id', userId);
-  if (error) console.error('Ошибка очистки операций:', error);
 }
 
 // ───────────────────────────────────────────────────────────
@@ -159,13 +148,18 @@ async function deleteRecurringTransaction(id) {
 // ───────────────────────────────────────────────────────────
 // Иконки категорий
 // ───────────────────────────────────────────────────────────
-const CATEGORY_ICONS = { 'Продукты': '🛒', 'Транспорт': '🚗', 'Развлечения': '🎬', 'Здоровье': '💊', 'Коммунальные': '💡', 'Одежда': '👕', 'Интернет': '🌐', 'Бытовая химия': '🧴', 'Еда вне дома': '🍔', 'Рассрочка': '💳', 'Зарплата': '💼', 'Фриланс': '💻', 'Подарки': '🎁', 'Прочее': '📦' };
+const CATEGORY_ICONS = {
+  'Продукты': '🛒', 'Транспорт': '🚗', 'Развлечения': '🎬', 'Здоровье': '💊',
+  'Коммунальные': '💡', 'Одежда': '👕', 'Интернет': '🌐', 'Бытовая химия': '🧴',
+  'Еда вне дома': '🍔', 'Рассрочка': '💳', 'Зарплата': '💼', 'Фриланс': '💻',
+  'Подарки': '🎁', 'Прочее': '📦'
+};
 
 // ───────────────────────────────────────────────────────────
 // Экспорт
 // ───────────────────────────────────────────────────────────
 window.budgetStorage = {
-  getTransactions, addTransaction, deleteTransaction, clearTransactions,
+  getTransactions, addTransaction, deleteTransaction,
   getCategories, addCategory,
   getBudgetLimits, addBudgetLimit, updateBudgetLimit, deleteBudgetLimit,
   getSavingsGoals, addSavingsGoal, updateSavingsGoal, deleteSavingsGoal,
